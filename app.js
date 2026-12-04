@@ -11,7 +11,9 @@
     });
   }
   function isPend(s) { return typeof s === "string" && s.trim().indexOf("待补充") === 0; }
+  function filled(s) { return s != null && String(s).trim() !== "" && !isPend(String(s)); }
   // 文本：待补充 → 占位样式；\n → 换行
+  function br(s) { return String(s == null ? "" : s).split("\n").map(esc).join("<br>"); }
   function t(s) {
     if (s == null || s === "") return "";
     return String(s).split("\n").map(function (line) {
@@ -39,7 +41,8 @@
     '<button class="menu-btn" aria-expanded="false" aria-controls="navlinks">菜单</button>' +
     '<ul class="links" id="navlinks">' +
     sections.map(function (s) { return '<li><a href="#' + s.type + '">' + esc(s.nav) + "</a></li>"; }).join("") +
-    '<li><a href="#contact">联系</a></li></ul></div>';
+    (S.contact && (filled(S.contact.email) || filled(S.contact.wechat) || filled(S.contact.account))
+      ? '<li><a href="#contact">联系</a></li>' : "") + "</ul></div>";
   var menuBtn = $(".menu-btn", nav), links = $(".links", nav);
   menuBtn.addEventListener("click", function () {
     var open = links.classList.toggle("show");
@@ -65,11 +68,13 @@
     '<text x="20" y="220" style="animation-delay:.6s">200万</text>' +
     '<text x="540" y="24" text-anchor="end" style="animation-delay:1.35s">700万</text>' +
     '<text x="20" y="292" style="animation-delay:.6s;fill:#6B6A63;font-weight:500">2025.03</text>' +
-    '<text x="540" y="292" text-anchor="end" style="animation-delay:1.35s;fill:#6B6A63;font-weight:500">2026.10</text>' +
+    '<text x="540" y="292" text-anchor="end" style="animation-delay:1.35s;fill:#6B6A63;font-weight:500">2026.03</text>' +
     "</svg>";
-  var resumeBtn = (H.resume.href && !isPend(H.resume.href))
+  var resumeReady = H.resume.href && !isPend(H.resume.href);
+  var resumeNote = H.resume.note && !isPend(H.resume.note) ? "<small>（" + esc(H.resume.note) + "）</small>" : "";
+  var resumeBtn = resumeReady
     ? '<a class="btn ghost" href="' + esc(H.resume.href) + '" download>' + esc(H.resume.text) + "</a>"
-    : '<span class="btn" aria-disabled="true" title="简历 PDF 待上传">' + esc(H.resume.text) + " <small>（简历 PDF 待上传）</small></span>";
+    : '<span class="btn" aria-disabled="true">' + esc(H.resume.text) + resumeNote + "</span>";
   $("#top").innerHTML = '<div class="wrap">' +
     '<div class="h-top"><b>' + esc(H.name) + "</b><span>" + esc(H.eyebrow) + "</span></div>" +
     '<div class="h-stage"><div class="wordmark" aria-hidden="true">' + esc(H.wordmark) + "</div>" + chart + "</div>" +
@@ -100,7 +105,7 @@
       return '<div class="cases">' + S.cases.map(function (c, i) {
         return '<button class="case" type="button" data-case="' + i + '" aria-haspopup="dialog">' +
           '<div class="when">' + esc(c.period) + "<b>" + esc(c.company) + "</b>" + esc(c.role) + "</div>" +
-          "<div><h3>" + esc(c.title) + "</h3><p>" + t(c.oneLiner) + '</p><div class="chips">' +
+          "<div><h3>" + br(c.title) + "</h3><p>" + t(c.oneLiner) + '</p><div class="chips">' +
           c.tags.map(function (g, j) { return '<span class="chip' + (i === 0 ? " k" : "") + '">' + esc(g) + "</span>"; }).join("") +
           '</div></div><span class="open">查看详情</span></button>';
       }).join("") + "</div>";
@@ -129,15 +134,22 @@
         '<li class="big"><span>每日毛利<span class="f">广告收入 − 奖品成本</span></span><b data-o="profit"></b></li>' +
         '<li><span>投入产出比<span class="f">广告收入 ÷ 奖品成本</span></span><b data-o="roi"></b></li>' +
         '</ul><p class="verdict"></p></div></div>' +
-        '<div class="lab-next"><b>' + esc(L.next.title) + "</b><span>" + t(L.next.text) + "</span></div>";
+        (L.next && filled(L.next.text)
+          ? '<div class="lab-next"><b>' + esc(L.next.title || "") + "</b><span>" + t(L.next.text) + "</span></div>"
+          : "");
     },
     writing: function () {
       var W = S.writing;
-      return '<ul class="posts">' + W.articles.map(function (a) {
-        return '<li class="post"><time>' + t(a.date) + "</time><div><h3>" + t(a.title) + "</h3><p>" + t(a.summary) + "</p></div>" +
-          (isPend(a.link) ? '<span class="pend">链接待补充</span>' : link(a.link, "阅读全文", "go")) + "</li>";
-      }).join("") + "</ul>" +
-      '<div class="account"><span>' + esc(W.account.label) + "</span><b>" + t(W.account.name) + "</b></div>";
+      var posts = (W.articles || []).filter(function (a) {
+        return filled(a.date) || filled(a.title) || filled(a.summary) || filled(a.link);
+      });
+      var accountName = W.account && filled(W.account.name);
+      if (!posts.length && !accountName) return "";
+      return (posts.length ? '<ul class="posts">' + posts.map(function (a) {
+        var go = filled(a.link) ? link(a.link, "阅读全文", "go") : "";
+        return '<li class="post"><time>' + t(a.date) + "</time><div><h3>" + t(a.title) + "</h3><p>" + t(a.summary) + "</p></div>" + go + "</li>";
+      }).join("") + "</ul>" : "") +
+      (accountName ? '<div class="account"><span>' + esc(W.account.label || "") + "</span><b>" + t(W.account.name) + "</b></div>" : "");
     },
     timeline: function () {
       return '<ol class="tl">' + S.timeline.map(function (x) {
@@ -154,9 +166,14 @@
 
   /* ---------- 联系 ---------- */
   var C = S.contact;
-  function mail(v) { return isPend(v) ? t(v) : '<a href="mailto:' + esc(v) + '">' + esc(v) + "</a>"; }
+  function contactRow(label, value, asMail) {
+    if (!filled(value)) return "";
+    var dd = asMail ? '<a href="mailto:' + esc(value) + '">' + esc(value) + "</a>" : t(value);
+    return "<div><dt>" + esc(label) + "</dt><dd>" + dd + "</dd></div>";
+  }
+  var contactRows = contactRow("邮箱", C.email, true) + contactRow("微信", C.wechat, false) + contactRow("公众号", C.account, false);
   $("#contact").innerHTML = '<div class="c-card"><h2>' + esc(C.headline) + "</h2>" +
-    '<dl class="c-list"><div><dt>邮箱</dt><dd>' + mail(C.email) + "</dd></div><div><dt>微信</dt><dd>" + t(C.wechat) + "</dd></div><div><dt>公众号</dt><dd>" + t(C.account) + "</dd></div></dl>" +
+    (contactRows ? '<dl class="c-list">' + contactRows + "</dl>" : "") +
     '<p class="c-foot">' + esc(C.copyright) + "</p></div>";
 
   /* ---------- 计数动画 ---------- */
@@ -197,7 +214,7 @@
     var c = S.cases[i]; lastFocus = document.activeElement;
     modal.innerHTML = '<div class="m-box" role="document"><button class="m-close" type="button">关闭</button>' +
       '<div class="when">' + esc(c.period) + " ｜ " + esc(c.company) + " ｜ " + esc(c.role) + "</div>" +
-      '<h3 id="m-title">' + esc(c.title) + '</h3><p class="sub">' + t(c.oneLiner) + "</p>" +
+      '<h3 id="m-title">' + br(c.title) + '</h3><p class="sub">' + t(c.oneLiner) + "</p>" +
       '<ol class="steps">' + STEPS.map(function (s) { return "<li><b>" + s[1] + "</b><p>" + t(c[s[0]]) + "</p></li>"; }).join("") + "</ol></div>";
     modal.setAttribute("aria-labelledby", "m-title");
     modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
