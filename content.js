@@ -167,10 +167,10 @@ window.SITE = {
     { date: "2023", title: "毕业于武汉华夏理工学院（本科）", desc: "" }
   ],
 
-  // 问 Jerry。embedUrl 只留这一处：填 Dify 公开嵌入页的完整 https 地址。
-  // 留空字符串则不加载 iframe。不要填写 API Key。
+  // 问 Jerry。embedUrl 是公开嵌入页的完整地址，/agent/ 与 /chatbot/ 都直接作为 iframe src。
+  // 不要填写 API Key。留空字符串则不加载 iframe。
   ask: {
-    embedUrl: "",
+    embedUrl: "https://udify.app/agent/oFBW8tdmF4wtHR0A",
     prompts: [
       "你为什么想做 AI 产品经理？",
       "游戏活动运营 AI 工作台解决了什么问题？",

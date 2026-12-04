@@ -35,6 +35,10 @@
       return "";
     }
   }
+  // Dify 公开页没有能把这句话送进对话框的查询参数；src 使用 embedUrl 全文，不改写成 /chatbot/。
+  function frameHtml(src) {
+    return '<iframe class="ask-frame" title="问 Jerry" src="' + esc(src) + '" style="width: 100%; height: 100%; min-height: 700px" frameborder="0" allow="microphone;clipboard-write"></iframe>';
+  }
   function nl(s) { return esc(s).split(String.fromCharCode(10)).join("<br>"); }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -119,7 +123,7 @@
         }).join("") + "</div>" +
         '<div class="ask-panel"><div class="ask-bar"><i aria-hidden="true">j</i><b>' + esc(A.panelName) + '</b><span class="ask-status">' + esc(src ? A.readyStatus : A.idleStatus) + "</span></div>" +
         '<div class="ask-body' + (src ? "" : " is-idle") + '" aria-live="polite">' +
-        (src ? '<iframe class="ask-frame" title="问 Jerry" src="' + esc(src) + '" allow="microphone" loading="lazy"></iframe>' : idle) +
+        (src ? frameHtml(src) : idle) +
         "</div></div></div>";
     },
     ai: function () {
@@ -267,10 +271,12 @@
       });
       status.textContent = S.ask.activeStatus;
       body.classList.remove("is-idle");
-      var reply = embed
-        ? '<iframe class="ask-frame" title="问 Jerry" src="' + esc(embed) + '" allow="microphone"></iframe>'
-        : '<div class="ask-note"><b>' + esc(S.ask.startedTitle) + "</b><p>" + nl(S.ask.startedText) + "</p></div>";
-      body.innerHTML = '<p class="bubble">' + esc(q) + "</p>" + reply;
+      if (embed) {
+        var frame = $(".ask-frame", body);
+        if (!frame || frame.getAttribute("src") !== embed) body.innerHTML = frameHtml(embed);
+      } else {
+        body.innerHTML = '<p class="bubble">' + esc(q) + '</p><div class="ask-note"><b>' + esc(S.ask.startedTitle) + "</b><p>" + nl(S.ask.startedText) + "</p></div>";
+      }
       var panel = $(".ask-panel", ask);
       if (panel && panel.getBoundingClientRect) {
         var rect = panel.getBoundingClientRect();
