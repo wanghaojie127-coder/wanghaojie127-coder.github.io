@@ -25,6 +25,21 @@
     var ext = /^https?:/.test(href);
     return '<a class="' + (cls || "") + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" + esc(label) + "</a>";
   }
+  function embedSrc(url) {
+    if (!url || typeof url !== "string" || isPend(url)) return "";
+    try {
+      var u = new URL(url.trim());
+      if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+      return u.href;
+    } catch (e) {
+      return "";
+    }
+  }
+  // Dify 公开页没有能把这句话送进对话框的查询参数；src 使用 embedUrl 全文，不改写成 /chatbot/。
+  function frameHtml(src) {
+    return '<iframe class="ask-frame" title="问 Jerry" src="' + esc(src) + '" style="width: 100%; height: 100%; min-height: 700px" frameborder="0" allow="microphone;clipboard-write"></iframe>';
+  }
+  function nl(s) { return esc(s).split(String.fromCharCode(10)).join("<br>"); }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,31 +72,18 @@
 
   /* ---------- 首屏 ---------- */
   var H = S.hero;
-  var chart =
-    '<svg class="chart" viewBox="0 0 560 300" aria-hidden="true">' +
-    '<defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2340FF" stop-opacity=".16"/><stop offset="1" stop-color="#2340FF" stop-opacity="0"/></linearGradient></defs>' +
-    '<line class="axis" x1="20" y1="270" x2="540" y2="270"/>' +
-    '<path class="area" d="M20 238 C70 236 95 226 130 222 S190 214 220 196 S280 176 310 160 S370 140 400 112 S470 72 540 44 L540 270 L20 270Z"/>' +
-    '<path class="line" d="M20 238 C70 236 95 226 130 222 S190 214 220 196 S280 176 310 160 S370 140 400 112 S470 72 540 44"/>' +
-    '<circle class="dot" cx="20" cy="238" r="6" style="animation-delay:.5s"/>' +
-    '<circle class="dot end" cx="540" cy="44" r="8" style="animation-delay:1.3s"/>' +
-    '<text x="20" y="220" style="animation-delay:.6s">200万</text>' +
-    '<text x="540" y="24" text-anchor="end" style="animation-delay:1.35s">700万</text>' +
-    '<text x="20" y="292" style="animation-delay:.6s;fill:#6B6A63;font-weight:500">2025.03</text>' +
-    '<text x="540" y="292" text-anchor="end" style="animation-delay:1.35s;fill:#6B6A63;font-weight:500">2026.03</text>' +
-    "</svg>";
-  var resumeReady = H.resume.href && !isPend(H.resume.href);
-  var resumeNote = H.resume.note && !isPend(H.resume.note) ? "<small>（" + esc(H.resume.note) + "）</small>" : "";
-  var resumeBtn = resumeReady
-    ? '<a class="btn ghost" href="' + esc(H.resume.href) + '" download>' + esc(H.resume.text) + "</a>"
-    : '<span class="btn" aria-disabled="true">' + esc(H.resume.text) + resumeNote + "</span>";
-  $("#top").innerHTML = '<div class="wrap">' +
-    '<div class="h-top"><b>' + esc(H.name) + "</b><span>" + esc(H.eyebrow) + "</span></div>" +
-    '<div class="h-stage"><div class="wordmark" aria-hidden="true">' + esc(H.wordmark) + "</div>" + chart + "</div>" +
-    '<div class="h-body">' +
-      '<div><h1 class="h-head">' + H.headline.map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("") + "</h1>" +
-      '<div class="h-cta"><a class="btn solid" href="' + esc(H.primary.href) + '">' + esc(H.primary.text) + "</a>" + resumeBtn + "</div></div>" +
-      '<dl class="h-meta">' + H.meta.map(function (m) { return "<dt>" + esc(m.label) + "</dt><dd>" + t(m.value) + "</dd>"; }).join("") + "</dl>" +
+  var resumeBtn = '<button type="button" class="btn" disabled aria-disabled="true">' + esc(H.resume.text) + "</button>";
+  var leadHtml = nl(H.lead).replace("AI 工作台。", "<span class=\"nobr\">AI 工作台。</span>");
+  $("#top").innerHTML = '<div class="wrap"><div class="h-copy">' +
+    '<p class="h-role">' + esc(H.role) + "</p>" +
+    "<h1 class=\"h-title\">" + esc(H.name) + "</h1>" +
+    '<p class="h-lead">' + leadHtml + "</p>" +
+    '<p class="h-label">' + esc(H.skillsLabel) + "</p>" +
+    '<ul class="h-skills">' + H.skills.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>" +
+    '<dl class="h-proof">' + H.proof.map(function (p) {
+      return "<div><dt>" + esc(p.value) + "</dt><dd>" + esc(p.label) + "</dd></div>";
+    }).join("") + "</dl>" +
+    '<div class="h-cta"><a class="btn solid" href="' + esc(H.primary.href) + '">' + esc(H.primary.text) + "</a>" + resumeBtn + "</div>" +
     "</div></div>";
 
   /* ---------- 各板块 ---------- */
@@ -109,6 +111,20 @@
           c.tags.map(function (g, j) { return '<span class="chip' + (i === 0 ? " k" : "") + '">' + esc(g) + "</span>"; }).join("") +
           '</div></div><span class="open">查看详情</span></button>';
       }).join("") + "</div>";
+    },
+    ask: function () {
+      var A = S.ask;
+      var src = embedSrc(A.embedUrl);
+      var idle = '<div class="ask-note"><b>' + esc(A.idleTitle) + "</b><p>" + nl(A.idleText) + "</p></div>";
+      return '<div class="ask" data-embed="' + esc(src) + '">' +
+        '<div class="q-chips" role="group" aria-label="预设问题">' +
+        A.prompts.map(function (q, i) {
+          return '<button type="button" class="q-chip" data-q="' + i + '" aria-pressed="false">' + esc(q) + "</button>";
+        }).join("") + "</div>" +
+        '<div class="ask-panel"><div class="ask-bar"><i aria-hidden="true">j</i><b>' + esc(A.panelName) + '</b><span class="ask-status">' + esc(src ? A.readyStatus : A.idleStatus) + "</span></div>" +
+        '<div class="ask-body' + (src ? "" : " is-idle") + '" aria-live="polite">' +
+        (src ? frameHtml(src) : idle) +
+        "</div></div></div>";
     },
     ai: function () {
       var A = S.ai;
@@ -242,6 +258,40 @@
       else if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
     }
   });
+
+  /* ---------- 问 Jerry ---------- */
+  var ask = $(".ask");
+  if (ask && S.ask) {
+    var embed = ask.getAttribute("data-embed") || "";
+    var body = $(".ask-body", ask);
+    var status = $(".ask-status", ask);
+    function showQuestion(q) {
+      $$(".q-chip", ask).forEach(function (b) {
+        b.setAttribute("aria-pressed", b.textContent === q ? "true" : "false");
+      });
+      status.textContent = S.ask.activeStatus;
+      body.classList.remove("is-idle");
+      if (embed) {
+        var frame = $(".ask-frame", body);
+        if (!frame || frame.getAttribute("src") !== embed) body.innerHTML = frameHtml(embed);
+      } else {
+        body.innerHTML = '<p class="bubble">' + esc(q) + '</p><div class="ask-note"><b>' + esc(S.ask.startedTitle) + "</b><p>" + nl(S.ask.startedText) + "</p></div>";
+      }
+      var panel = $(".ask-panel", ask);
+      if (panel && panel.getBoundingClientRect) {
+        var rect = panel.getBoundingClientRect();
+        if (rect.top < 72 || rect.bottom > window.innerHeight - 8) {
+          panel.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+        }
+      }
+    }
+    ask.addEventListener("click", function (e) {
+      var btn = e.target;
+      while (btn && btn !== ask && !(btn.classList && btn.classList.contains("q-chip"))) btn = btn.parentNode;
+      if (!btn || btn === ask) return;
+      showQuestion(S.ask.prompts[+btn.getAttribute("data-q")]);
+    });
+  }
 
   /* ---------- 数值沙盘 ---------- */
   var lab = $(".lab");
