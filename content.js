@@ -17,6 +17,17 @@ window.SITE = {
   // 左上角 Logo 文字
   brand: "Jerry · 王豪杰",
 
+  // 站内聊天。导航和首屏按钮用 nav，面板里的标题和输入提示用其余几项。
+  jerry: {
+    nav: "问杰瑞",
+    name: "杰瑞",
+    tagline: "游戏客服，有问题可以问我",
+    placeholder: "输入你的问题",
+    send: "发送",
+    preview: "本地预览",
+    close: "关闭"
+  },
+
   // 首屏
   hero: {
     eyebrow: "Game Product → AI Product",

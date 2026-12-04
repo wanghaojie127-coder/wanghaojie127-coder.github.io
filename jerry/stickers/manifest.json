@@ -1,0 +1,117 @@
+{
+  "stickers": [
+    {
+      "id": "hi",
+      "label": "Hi",
+      "file": "stickers/hi.png",
+      "width": 146,
+      "height": 146
+    },
+    {
+      "id": "why",
+      "label": "为什么",
+      "file": "stickers/why.png",
+      "width": 148,
+      "height": 148
+    },
+    {
+      "id": "for-you",
+      "label": "给你",
+      "file": "stickers/for-you.png",
+      "width": 141,
+      "height": 141
+    },
+    {
+      "id": "wow",
+      "label": "哇哦",
+      "file": "stickers/wow.png",
+      "width": 146,
+      "height": 146
+    },
+    {
+      "id": "bang",
+      "label": "棒棒",
+      "file": "stickers/bang.png",
+      "width": 135,
+      "height": 135
+    },
+    {
+      "id": "ok",
+      "label": "OK",
+      "file": "stickers/ok.png",
+      "width": 144,
+      "height": 144
+    },
+    {
+      "id": "takeoff",
+      "label": "起飞",
+      "file": "stickers/takeoff.png",
+      "width": 150,
+      "height": 150
+    },
+    {
+      "id": "thanks-boss",
+      "label": "谢谢老板",
+      "file": "stickers/thanks-boss.png",
+      "width": 141,
+      "height": 141
+    },
+    {
+      "id": "happy",
+      "label": "嗨森",
+      "file": "stickers/happy.png",
+      "width": 125,
+      "height": 125
+    },
+    {
+      "id": "fighting",
+      "label": "加油",
+      "file": "stickers/fighting.png",
+      "width": 131,
+      "height": 131
+    },
+    {
+      "id": "congrats",
+      "label": "恭喜恭喜",
+      "file": "stickers/congrats.png",
+      "width": 150,
+      "height": 150
+    },
+    {
+      "id": "angry",
+      "label": "生气",
+      "file": "stickers/angry.png",
+      "width": 150,
+      "height": 150
+    },
+    {
+      "id": "emo",
+      "label": "emo",
+      "file": "stickers/emo.png",
+      "width": 147,
+      "height": 147
+    },
+    {
+      "id": "no-way",
+      "label": "别搞",
+      "file": "stickers/no-way.png",
+      "width": 137,
+      "height": 137
+    },
+    {
+      "id": "cry",
+      "label": "呜呜呜",
+      "file": "stickers/cry.png",
+      "width": 146,
+      "height": 146
+    },
+    {
+      "id": "think",
+      "label": "思考",
+      "file": "stickers/think.png",
+      "width": 147,
+      "height": 147
+    }
+  ],
+  "note": "蛋蛋虎表情包，前公司 IP，员工可免费使用。请勿描述为个人原创 IP。"
+}
