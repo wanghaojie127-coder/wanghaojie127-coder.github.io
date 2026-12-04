@@ -6,6 +6,7 @@
  *      提醒你这里还没填。写好后直接把整段「待补充：……」替换掉即可。
  *   3. 链接字段如果写的是「待补充」，网页上不会变成可点击链接。
  *   4. 换行用 \n。
+ *   5. 问 Jerry 的对话地址只改 ask.embedUrl。留空则不加载 iframe。不要填 API Key。
  * ============================================================ */
 window.SITE = {
   // 浏览器标签页标题与搜索摘要
@@ -17,24 +18,25 @@ window.SITE = {
   // 左上角 Logo 文字
   brand: "Jerry · 王豪杰",
 
-  // 首屏
+  // 首屏：名字用普通标题，不使用整屏超大字标
   hero: {
-    eyebrow: "Game Product → AI Product",
+    role: "AI 产品经理",
     name: "王豪杰 Jerry",
-    wordmark: "jerry",
-    headline: ["从游戏数值到 AI 产品。", "超级链接 APP 注册用户 200万→700万，", "半年活动广告收入 800万。"],
-    meta: [
-      { label: "求职方向", value: "AI 产品经理" },
-      { label: "擅长", value: "活动数值设计 · 增长变现 · AI 工作台" },
-      { label: "最近项目", value: "游戏活动运营 AI 工作台" }
+    lead: "做过游戏活动数值和用户增长，\n现在把这套方法做成活动运营 AI 工作台。",
+    skillsLabel: "擅长",
+    skills: ["活动数值设计", "用户增长与商业化", "Prompt / RAG / 评测"],
+    proof: [
+      { value: "200万→700万", label: "超级链接 APP 注册用户" },
+      { value: "800万", label: "半年活动广告收入" }
     ],
     primary: { text: "看项目案例", href: "#cases" },
-    resume: { text: "下载简历", href: "", note: "简历即将上传" }
+    resume: { text: "简历即将上传" }
   },
 
   // 板块：顺序即页面顺序；visible:false 可隐藏；nav 为导航文字
   sections: [
     { type: "overview", visible: true, nav: "速览", title: "30 秒了解我", subtitle: "" },
+    { type: "ask", visible: true, nav: "问 Jerry", title: "问 Jerry", subtitle: "想知道我为什么做 AI 产品、活动工作台在解决什么，\n或者一个功能怎么判断能不能用，直接问。" },
     { type: "cases", visible: true, nav: "案例", title: "做成过的事", subtitle: "每个案例按 背景 → 我负责什么 → 关键动作 → 结果 → 复盘 来写。点开卡片看详情。" },
     { type: "ai", visible: true, nav: "AI 能力", title: "我怎么用 AI 干活", subtitle: "" },
     { type: "lab", visible: true, nav: "实验", title: "动手算一算", subtitle: "我最擅长的是活动数值。下面这个小沙盘用来演示一个抽奖活动的账怎么算。参数为演示用的假设值，不代表任何真实业务数据。" },
@@ -164,6 +166,27 @@ window.SITE = {
     { date: "2022.07 – 2024.12", title: "深圳市怒浪体育科技有限公司 · 产品经理", desc: "独立负责火种商业平台 AI 智能营销系统的规划、设计与落地；负责火聚 APP 的功能设计、内容推送和版本迭代。" },
     { date: "2023", title: "毕业于武汉华夏理工学院（本科）", desc: "" }
   ],
+
+  // 问 Jerry。embedUrl 只留这一处：填 Dify 公开嵌入页的完整 https 地址。
+  // 留空字符串则不加载 iframe。不要填写 API Key。
+  ask: {
+    embedUrl: "",
+    prompts: [
+      "你为什么想做 AI 产品经理？",
+      "游戏活动运营 AI 工作台解决了什么问题？",
+      "超级链接的增长和 800 万收入，你具体做了哪些？",
+      "你怎么评测一个 AI 功能能不能用？",
+      "你擅长什么，不擅长什么？"
+    ],
+    panelName: "Jerry",
+    idleStatus: "还没开始",
+    activeStatus: "正在问",
+    readyStatus: "对话已打开",
+    idleTitle: "从一句问题开始",
+    idleText: "点一个问题，对话会从那一句开始。",
+    startedTitle: "这句已经作为开场",
+    startedText: "公开对话还没接进来，窗口先留着你的问题。\n接上之后，还是点这些问题开始。"
+  },
 
   // 页脚。联系方式留空时不展示。
   contact: {

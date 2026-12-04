@@ -5,7 +5,12 @@
 ## 改内容
 所有文字都在 `content.js`，用任意文本编辑器打开，只改引号里的文字。
 以「待补充」开头的内容在网页上会显示为灰色虚线，写好后直接替换掉即可。
-简历：把 PDF 放到 `resume.pdf`，然后把 content.js 里 `resume.href` 改成 `"resume.pdf"`。
+首屏「简历即将上传」是预留按钮，不会下载文件。
+
+## 问 Jerry
+公开对话地址只写在 `content.js` 的 `ask.embedUrl`。
+留空时只显示预设问题和空状态，不会加载对话窗口。
+准备好后，把 Dify 公开嵌入页的完整 https 地址填进这个字段，不要填写 API Key。
 
 ## 本地预览
 直接双击 `index.html` 即可。
