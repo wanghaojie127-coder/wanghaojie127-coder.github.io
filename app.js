@@ -103,7 +103,7 @@
     },
     cases: function () {
       return '<div class="cases">' + S.cases.map(function (c, i) {
-        return '<button class="case" type="button" data-case="' + i + '" aria-haspopup="dialog">' +
+        return '<button class="case" type="button" id="' + esc(c.id) + '" data-case="' + i + '" aria-haspopup="dialog">' +
           '<div class="when">' + esc(c.period) + "<b>" + esc(c.company) + "</b>" + esc(c.role) + "</div>" +
           "<div><h3>" + br(c.title) + "</h3><p>" + t(c.oneLiner) + '</p><div class="chips">' +
           c.tags.map(function (g, j) { return '<span class="chip' + (i === 0 ? " k" : "") + '">' + esc(g) + "</span>"; }).join("") +
@@ -208,10 +208,52 @@
   }
 
   /* ---------- 案例弹层 ---------- */
-  var modal = $("#modal"), lastFocus = null;
+  var modal = $("#modal"), lastFocus = null, openIndex = -1;
   var STEPS = [["background", "背景"], ["responsibility", "我负责什么"], ["actions", "关键动作"], ["result", "结果"], ["review", "复盘"]];
-  function openCase(i) {
-    var c = S.cases[i]; lastFocus = document.activeElement;
+  // #workbench / #superlink / #huozhong / #huoju 打开对应案例；#cases 只回到案例区。
+  function caseIndexById(id) {
+    for (var i = 0; i < S.cases.length; i++) if (S.cases[i].id === id) return i;
+    return -1;
+  }
+  function hashId() {
+    var raw = location.hash ? location.hash.slice(1) : "";
+    if (!raw) return "";
+    try { return decodeURIComponent(raw); } catch (e) { return raw; }
+  }
+  // push / replace 更新地址，不触发 hashchange，也不把页面滚到案例按钮上。
+  function writeHash(id, push) {
+    var next = "#" + id;
+    if (location.hash === next) return;
+    var url = location.pathname + location.search + next;
+    try {
+      if (push) history.pushState(null, "", url);
+      else history.replaceState(null, "", url);
+    } catch (err) {
+      location.hash = next;
+    }
+  }
+  function scrollToCases() {
+    var el = document.getElementById("cases");
+    if (!el) return;
+    var locked = document.body.classList.contains("no-scroll");
+    if (locked) document.body.classList.remove("no-scroll");
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    el.scrollIntoView({ block: "start" });
+    root.style.scrollBehavior = prev;
+    if (locked) document.body.classList.add("no-scroll");
+  }
+  function closesCase(id) {
+    if (id === "" || id === "top" || id === "main" || id === "contact") return true;
+    for (var i = 0; i < sections.length; i++) if (sections[i].type === id) return true;
+    return false;
+  }
+  function openCase(i, fromHash) {
+    var c = S.cases[i];
+    if (!c) return;
+    if (fromHash && openIndex === i && modal.classList.contains("open")) return;
+    if (!modal.classList.contains("open")) lastFocus = document.activeElement;
     modal.innerHTML = '<div class="m-box" role="document"><button class="m-close" type="button">关闭</button>' +
       '<div class="when">' + esc(c.period) + " ｜ " + esc(c.company) + " ｜ " + esc(c.role) + "</div>" +
       '<h3 id="m-title">' + br(c.title) + '</h3><p class="sub">' + t(c.oneLiner) + "</p>" +
@@ -220,13 +262,37 @@
     modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("no-scroll");
     ["nav", "top", "main", "contact"].forEach(function (id) { var el = document.getElementById(id); if (el) el.setAttribute("inert", ""); });
-    $(".m-close", modal).focus();
+    openIndex = i;
+    // 地址若正好是案例 id，浏览器会在 load 时再去聚焦那张卡片；卡片在 inert 里，焦点会掉到 body。弹层打开后把焦点放回关闭按钮。
+    focusClose();
+    if (!fromHash) writeHash(c.id, true);
   }
-  function closeCase() {
-    modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true");
-    document.body.classList.remove("no-scroll");
-    ["nav", "top", "main", "contact"].forEach(function (id) { var el = document.getElementById(id); if (el) el.removeAttribute("inert"); });
-    if (lastFocus) lastFocus.focus();
+  function focusClose() {
+    if (!modal.classList.contains("open")) return;
+    var btn = $(".m-close", modal);
+    if (btn) btn.focus();
+  }
+  function closeCase(fromHash) {
+    if (modal.classList.contains("open")) {
+      modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("no-scroll");
+      ["nav", "top", "main", "contact"].forEach(function (id) { var el = document.getElementById(id); if (el) el.removeAttribute("inert"); });
+      openIndex = -1;
+      if (lastFocus) lastFocus.focus();
+    }
+    if (!fromHash) writeHash("cases", false);
+  }
+  function applyHash() {
+    var id = hashId();
+    var idx = id ? caseIndexById(id) : -1;
+    if (idx >= 0) {
+      if (openIndex === idx && modal.classList.contains("open")) return;
+      scrollToCases();
+      openCase(idx, true);
+      return;
+    }
+    // 不认识的 hash 不打开案例，也不改地址。空 hash 和页内锚点则收起已打开的弹层，方便后退。
+    if (modal.classList.contains("open") && closesCase(id)) closeCase(true);
   }
   $$("[data-case]").forEach(function (b) { b.addEventListener("click", function () { openCase(+b.getAttribute("data-case")); }); });
   modal.addEventListener("click", function (e) { if (e.target === modal || e.target.classList.contains("m-close")) closeCase(); });
@@ -241,6 +307,13 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       else if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
     }
+  });
+  window.addEventListener("hashchange", applyHash);
+  applyHash();
+  window.addEventListener("load", function () {
+    if (openIndex < 0) return;
+    scrollToCases();
+    focusClose();
   });
 
   /* ---------- 数值沙盘 ---------- */
