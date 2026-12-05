@@ -92,12 +92,15 @@
   var jerryHero = (S.jerry && filled(S.jerry.nav))
     ? '<button type="button" class="btn ghost" data-jerry-open aria-haspopup="dialog" aria-expanded="false" aria-controls="jerry-panel">' + esc(S.jerry.nav) + "</button>"
     : "";
+  var demoBtn = (H.demo && filled(H.demo.text) && filled(H.demo.href))
+    ? '<a class="btn ghost" href="' + esc(H.demo.href) + '">' + esc(H.demo.text) + "</a>"
+    : "";
   $("#top").innerHTML = '<div class="wrap">' +
     '<div class="h-top"><b>' + esc(H.name) + "</b><span>" + esc(H.eyebrow) + "</span></div>" +
     '<div class="h-stage"><div class="wordmark" aria-hidden="true">' + esc(H.wordmark) + "</div>" + chart + "</div>" +
     '<div class="h-body">' +
       '<div><h1 class="h-head">' + H.headline.map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("") + "</h1>" +
-      '<div class="h-cta"><a class="btn solid" href="' + esc(H.primary.href) + '">' + esc(H.primary.text) + "</a>" + jerryHero + resumeBtn + "</div></div>" +
+      '<div class="h-cta"><a class="btn solid" href="' + esc(H.primary.href) + '">' + esc(H.primary.text) + "</a>" + demoBtn + jerryHero + resumeBtn + "</div></div>" +
       '<dl class="h-meta">' + H.meta.map(function (m) { return "<dt>" + esc(m.label) + "</dt><dd>" + t(m.value) + "</dd>"; }).join("") + "</dl>" +
     "</div></div>";
 
@@ -135,7 +138,18 @@
     },
     lab: function () {
       var L = S.lab;
-      return '<div class="lab"><form class="lab-in" onsubmit="return false"><h3>' + esc(L.title) + "<small>黄色格子可编辑</small></h3>" +
+      var cards = (L.entrances || []).map(function (item, i) {
+        var inner = '<span class="no">0' + (i + 1) + "</span><h3>" + esc(item.title) + "</h3><p>" + t(item.text) + "</p>" +
+          (filled(item.action) ? '<span class="go">' + esc(item.action) + "</span>" : "") +
+          (filled(item.status) ? '<span class="status">' + esc(item.status) + "</span>" : "");
+        return filled(item.href)
+          ? '<a class="demo-card" href="' + esc(item.href) + '">' + inner + "</a>"
+          : '<article class="demo-card">' + inner + "</article>";
+      }).join("");
+      return (cards ? '<div class="demo-grid">' + cards + "</div>" : "") +
+        '<div id="sandbox">' +
+        (filled(L.note) ? '<p class="sandbox-note">' + t(L.note) + "</p>" : "") +
+        '<div class="lab"><form class="lab-in" onsubmit="return false"><h3>' + esc(L.title) + "<small>黄色格子可编辑</small></h3>" +
         L.params.map(function (p) {
           var id = "p-" + p.key;
           return '<div class="param"><label for="' + id + '">' + esc(p.label) + "</label>" +
@@ -145,15 +159,12 @@
         '<button class="reset" type="button">重置为默认值</button></form>' +
         '<div class="lab-out" aria-live="polite"><h3>每日结果<small>实时计算</small></h3><ul class="out">' +
         '<li><span>每日抽奖总次数<span class="f">DAU × 参与率 × 人均次数</span></span><b data-o="draws"></b></li>' +
-        '<li><span>每日积分回收量<span class="f">抽奖次数 × 每次消耗积分</span></span><b data-o="points"></b></li>' +
+        '<li><span>每日演示积分回收量<span class="f">抽奖次数 × 每次消耗演示积分</span></span><b data-o="points"></b></li>' +
         '<li><span>每日奖品成本<span class="f">抽奖次数 × 每次奖品成本</span></span><b data-o="cost"></b></li>' +
         '<li><span>每日广告收入<span class="f">抽奖次数 × 广告概率 × eCPM ÷ 1000</span></span><b data-o="ad"></b></li>' +
         '<li class="big"><span>每日毛利<span class="f">广告收入 − 奖品成本</span></span><b data-o="profit"></b></li>' +
         '<li><span>投入产出比<span class="f">广告收入 ÷ 奖品成本</span></span><b data-o="roi"></b></li>' +
-        '</ul><p class="verdict"></p></div></div>' +
-        (L.next && filled(L.next.text)
-          ? '<div class="lab-next"><b>' + esc(L.next.title || "") + "</b><span>" + t(L.next.text) + "</span></div>"
-          : "");
+        '</ul><p class="verdict"></p></div></div></div>';
     },
     writing: function () {
       var W = S.writing;
@@ -227,9 +238,11 @@
   /* ---------- 案例弹层 ---------- */
   var modal = $("#modal"), lastFocus = null, openIndex = -1;
   var STEPS = [["background", "背景"], ["responsibility", "我负责什么"], ["actions", "关键动作"], ["result", "结果"], ["review", "复盘"]];
-  // #workbench / #superlink / #huozhong / #huoju 打开对应案例；#cases 只回到案例区。
+  // #hub / #superlink / #huozhong / #huoju 打开对应案例。旧锚点 #workbench 仍打开中台案例。#cases 只回到案例区。
+  var CASE_ALIASES = { workbench: "hub" };
   function caseIndexById(id) {
-    for (var i = 0; i < S.cases.length; i++) if (S.cases[i].id === id) return i;
+    var key = CASE_ALIASES[id] || id;
+    for (var i = 0; i < S.cases.length; i++) if (S.cases[i].id === key) return i;
     return -1;
   }
   function hashId() {
@@ -262,7 +275,7 @@
     if (locked) document.body.classList.add("no-scroll");
   }
   function closesCase(id) {
-    if (id === "" || id === "top" || id === "main" || id === "contact") return true;
+    if (id === "" || id === "top" || id === "main" || id === "contact" || id === "sandbox") return true;
     for (var i = 0; i < sections.length; i++) if (sections[i].type === id) return true;
     return false;
   }
@@ -271,10 +284,17 @@
     if (!c) return;
     if (fromHash && openIndex === i && modal.classList.contains("open")) return;
     if (!modal.classList.contains("open")) lastFocus = document.activeElement;
+    var links = (c.links || []).filter(function (l) { return filled(l.href) && filled(l.text); });
+    var linkHtml = links.length
+      ? '<div class="m-links">' + links.map(function (l) {
+          return '<a class="btn ghost" href="' + esc(l.href) + '">' + esc(l.text) + "</a>";
+        }).join("") + "</div>"
+      : "";
     modal.innerHTML = '<div class="m-box" role="document"><button class="m-close" type="button">关闭</button>' +
       '<div class="when">' + esc(c.period) + " ｜ " + esc(c.company) + " ｜ " + esc(c.role) + "</div>" +
       '<h3 id="m-title">' + br(c.title) + '</h3><p class="sub">' + t(c.oneLiner) + "</p>" +
-      '<ol class="steps">' + STEPS.map(function (s) { return "<li><b>" + s[1] + "</b><p>" + t(c[s[0]]) + "</p></li>"; }).join("") + "</ol></div>";
+      '<ol class="steps">' + STEPS.map(function (s) { return "<li><b>" + s[1] + "</b><p>" + t(c[s[0]]) + "</p></li>"; }).join("") + "</ol>" +
+      linkHtml + "</div>";
     modal.setAttribute("aria-labelledby", "m-title");
     modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("no-scroll");
@@ -295,7 +315,7 @@
       document.body.classList.remove("no-scroll");
       ["nav", "top", "main", "contact"].forEach(function (id) { var el = document.getElementById(id); if (el) el.removeAttribute("inert"); });
       openIndex = -1;
-      if (lastFocus) lastFocus.focus();
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus({ preventScroll: true });
     }
     if (!fromHash) writeHash("cases", false);
   }
@@ -312,7 +332,22 @@
     if (modal.classList.contains("open") && closesCase(id)) closeCase(true);
   }
   $$("[data-case]").forEach(function (b) { b.addEventListener("click", function () { openCase(+b.getAttribute("data-case")); }); });
-  modal.addEventListener("click", function (e) { if (e.target === modal || e.target.classList.contains("m-close")) closeCase(); });
+  modal.addEventListener("click", function (e) {
+    if (e.target === modal || e.target.classList.contains("m-close")) { closeCase(); return; }
+    var a = e.target.closest ? e.target.closest("a") : null;
+    if (!a || !modal.contains(a)) return;
+    var href = a.getAttribute("href") || "";
+    if (href.charAt(0) !== "#") return;
+    var id = href.slice(1);
+    if (!closesCase(id)) return;
+    e.preventDefault();
+    closeCase(true);
+    if (location.hash !== "#" + id) location.hash = id;
+    requestAnimationFrame(function () {
+      var el = document.getElementById(id);
+      if (el) el.scrollIntoView({ block: "start" });
+    });
+  });
   document.addEventListener("keydown", function (e) {
     if (!modal.classList.contains("open")) return;
     if (e.key === "Escape") { closeCase(); return; }

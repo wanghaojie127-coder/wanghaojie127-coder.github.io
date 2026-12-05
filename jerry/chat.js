@@ -5,7 +5,8 @@
  * 把 CHAT_ENDPOINT 改成后端地址（例如 "/chat"）即可接入真实接口：
  *   POST { message, history }  →  { text, sticker?, projects?, cases? }
  * sticker 必须是 STICKERS 里的 id；也可以把 [[sticker:id]] 写在 text 里。
- * 问到具体项目时，把 [[project:id]] 写在 text 里（id：workbench、superlink、huozhong、huoju）。
+ * 问到具体项目时，把 [[project:id]] 写在 text 里（id：hub、superlink、huozhong、huoju）。
+ * 旧 id workbench 与 hub 是同一个中台案例。
  * 需要「看全部案例」时，可写 [[cases]]。
  * 未配置时走本地演示回复。
  */
@@ -33,39 +34,36 @@ const STICKERS = {
 const CASES_URL = "https://haojiewang.com/#cases";
 
 const PROJECTS = {
-  workbench: {
-    id: "workbench",
-    url: "https://haojiewang.com/#workbench",
-    title: "游戏活动运营 AI 工作台",
-    meta: "一群科技，2026.03–2026.10，AI 产品经理",
-    summary:
-      "用大模型生成方案、规则引擎算账、RAG 补上下文，活动方案从需求到可评审由 2～3 天缩短至 0.5～1 天。",
-    results: "召回率 65%→92%，误报率 30%→8%，成本误差 ±15%→0，采纳率 40%→70%。",
+  hub: {
+    id: "hub",
+    url: "https://haojiewang.com/#hub",
+    title: "活动运营 AI 中台",
+    meta: "一群科技，2026.03–2026.10，项目负责人",
+    summary: "大模型生成方案 + 规则引擎算账 + 上线实时对账，积分异常发现从 1～15 天缩至 30 分钟。",
+    results: "召回率 65%→92%，误报率 30%→8%，成本误差 ±15%→0，超发损失下降 90%，采纳率 40%→70%。",
   },
   superlink: {
     id: "superlink",
     url: "https://haojiewang.com/#superlink",
     title: "超级链接 APP（社交游戏平台 + AI 新手引导）",
     meta: "一群科技，2025.03–2026.03，AI 产品经理",
-    summary:
-      "休闲社交游戏平台，注册用户从 200 万增长至 700 万，次日留存从 30% 提升至 38%，半年活动广告收入 800 万。",
-    results: "",
+    summary: "负责玩法、数值与商业化落地，广告收入 7 个月从 0 增至 3200 万。",
+    results: "注册用户 200万→700万，活动板块 800万，问答准确率 72%→90%，次日留存 30%→38%。",
   },
   huozhong: {
     id: "huozhong",
     url: "https://haojiewang.com/#huozhong",
     title: "火种商业平台（AI 智能营销系统）",
-    meta: "怒浪体育，2024.03–2024.12，AI 产品经理",
-    summary: "连接品牌方、主理人、代理商。品牌方端和主理人端 0-1，代理商端 2.0，AI 营销助手 3.0。",
-    results: "曝光转化 10%→14%，客单价 5600→7100元，发布耗时 30分钟→5分钟。",
+    meta: "怒浪体育，2024.03–2024.12，产品经理",
+    summary: "连接品牌方、主理人、代理商三端，累计服务品牌 100+，处理营销需求 2 万+。",
+    results: "曝光转化 10%→14%，客单价 5600→7100元，发布耗时 30分钟→5分钟，需求转化 20%→30%。",
   },
   huoju: {
     id: "huoju",
     url: "https://haojiewang.com/#huoju",
     title: "火聚 APP",
-    meta: "怒浪体育，2023.06–2024.12，产品经理",
-    summary:
-      "运动线下活动社交平台。月活动发布量提升 20%，minifun 带动月 GMV 提升 50%，7 日留存从 25% 提升至 40%。",
+    meta: "怒浪体育，2022.11–2024.12，产品经理",
+    summary: "运动线下活动社交平台。月活动发布 2000→2400 场，互动竞猜带动月 GMV 40万→60万，7 日留存 25%→40%。",
     results: "",
   },
 };
@@ -73,7 +71,7 @@ const PROJECTS = {
 const CHIPS = {
   intro: "介绍一下你自己",
   cases: "看项目案例",
-  workbench: "游戏活动运营 AI 工作台",
+  hub: "活动运营 AI 中台",
   superlink: "超级链接是怎么增长的",
   skills: "你擅长什么",
   why: "为什么想做 AI 产品经理",
@@ -82,7 +80,7 @@ const CHIPS = {
 const CHIP_QUESTIONS = [
   CHIPS.intro,
   CHIPS.cases,
-  CHIPS.workbench,
+  CHIPS.hub,
   CHIPS.superlink,
   CHIPS.skills,
   CHIPS.why,
@@ -92,15 +90,20 @@ const CHIP_QUESTIONS = [
 const FOLLOWUPS = {
   opening: [CHIPS.intro, CHIPS.cases, CHIPS.skills],
   intro: [CHIPS.cases, CHIPS.skills, CHIPS.why],
-  workbench: [CHIPS.superlink, CHIPS.cases, CHIPS.skills],
-  superlink: [CHIPS.workbench, CHIPS.cases, CHIPS.skills],
-  huozhong: [CHIPS.cases, CHIPS.workbench, CHIPS.superlink],
-  huoju: [CHIPS.cases, CHIPS.workbench, CHIPS.superlink],
-  cases: [CHIPS.workbench, CHIPS.superlink, CHIPS.skills],
-  skills: [CHIPS.why, CHIPS.cases, CHIPS.workbench],
-  why: [CHIPS.cases, CHIPS.skills, CHIPS.workbench],
+  hub: [CHIPS.superlink, CHIPS.cases, CHIPS.skills],
+  superlink: [CHIPS.hub, CHIPS.cases, CHIPS.skills],
+  huozhong: [CHIPS.cases, CHIPS.hub, CHIPS.superlink],
+  huoju: [CHIPS.cases, CHIPS.hub, CHIPS.superlink],
+  cases: [CHIPS.hub, CHIPS.superlink, CHIPS.skills],
+  skills: [CHIPS.why, CHIPS.cases, CHIPS.hub],
+  why: [CHIPS.cases, CHIPS.skills, CHIPS.hub],
+  contact: [CHIPS.cases, CHIPS.hub, CHIPS.skills],
+  boundary: [CHIPS.hub, CHIPS.cases, CHIPS.skills],
   generic: [CHIPS.intro, CHIPS.cases, CHIPS.skills],
 };
+
+const PRIVATE_INFO = "这部分涉及前公司内部信息，我不方便透露，欢迎在面试中当面交流项目本身。";
+const CONTACT_EMAIL = "15572593983@163.com";
 
 const MAX_CHIPS = 3;
 
@@ -170,13 +173,20 @@ function mount() {
   return Boolean(el.transcript && el.form && el.input && el.send);
 }
 
+function canonicalProjectId(id) {
+  const key = String(id || "").toLowerCase();
+  if (key === "workbench") return "hub";
+  return key;
+}
+
 function uniqueIds(ids) {
   const seen = new Set();
   const out = [];
   for (const id of ids) {
-    if (!id || seen.has(id) || !PROJECTS[id]) continue;
-    seen.add(id);
-    out.push(id);
+    const key = canonicalProjectId(id);
+    if (!key || seen.has(key) || !PROJECTS[key]) continue;
+    seen.add(key);
+    out.push(key);
   }
   return out;
 }
@@ -186,7 +196,7 @@ function parseModelOutput(payload) {
   let sticker = payload && payload.sticker ? String(payload.sticker) : null;
   const foundStickers = [];
   const foundProjects = Array.isArray(payload && payload.projects)
-    ? payload.projects.slice()
+    ? payload.projects.map(canonicalProjectId)
     : [];
   let showCases = Boolean(payload && payload.cases);
 
@@ -362,9 +372,15 @@ function rememberAsked(message) {
 function classifyIntent(message) {
   const t = message.trim();
   if (!t) return "opening";
-  if (/电话|微信|邮箱|联系方式|怎么联系/.test(t)) return "generic";
-  if (/游戏活动运营|AI 工作台|AI工作台|工作台|workbench/i.test(t)) return "workbench";
-  if (/超级链接|superlink|怎么增长/i.test(t)) return "superlink";
+  if (/电话|微信|邮箱|联系方式|怎么联系/.test(t)) return "contact";
+  if (/红包|被罚|罚款|处罚|罚了|罚过|交易|转让|提现|兑换现金|价格|多少钱/.test(t)) return "boundary";
+  if (/次留|次日留存/.test(t)) return "superlink";
+  if (/多少人|几个人|团队/.test(t)) return "hub";
+  if (/哪几款|哪些游戏|什么游戏|游戏叫什么|游戏名字|其他游戏|几款游戏/.test(t)) return "hub";
+  if (/超级积分|共创/.test(t)) return "superlink";
+  if (/后来收入|转做中台|转去负责|广告渠道/.test(t)) return "hub";
+  if (/活动运营\s*AI\s*中台|AI\s*中台|中台|hub|workbench/i.test(t)) return "hub";
+  if (/超级链接|superlink|怎么增长|200\s*万|700\s*万|用户增长/i.test(t)) return "superlink";
   if (/火种|huozhong|智能营销/i.test(t)) return "huozhong";
   if (/火聚|huoju|minifun/i.test(t)) return "huoju";
   if (/看项目案例|项目案例|全部项目|全部案例|看作品|有哪些项目|做过哪些|四个项目|作品集/.test(t)) return "cases";
@@ -443,54 +459,101 @@ function projectTags(ids, withCases = false) {
   return tags + (withCases ? "[[cases]]" : "");
 }
 
+function superlinkAnswer() {
+  return (
+    "超级链接 APP 是面向年轻用户的休闲社交游戏平台，我在一群科技做 AI 产品经理，时间是 2025.03–2026.03。注册用户从 200 万到 700 万：前一段来自平台的用户共创社交玩法（老板定方向，我负责规则与迭代），后一段来自我主导的拉新活动，约 200 万新增。广告收入 7 个月从 0 增至 3200 万，我主导的活动板块贡献 800 万。问答准确率 72%→90%，新用户次日留存 30%→38%。\n\n" +
+    projectTags(["superlink"])
+  );
+}
+
 function demoAdapter(message) {
   const t = message.trim();
   const rules = [
     {
       test: /电话|微信|邮箱|联系方式|怎么联系/,
-      text: "我这边不能提供或猜测私人联系方式。有问题可以直接在这儿问我，或先看作品集里的案例。",
+      text: "邮箱是 " + CONTACT_EMAIL + "。",
     },
     {
-      test: /游戏活动运营|AI 工作台|AI工作台|工作台|workbench/i,
+      test: /红包/,
+      text: "红包事故是其他产品同事负责的功能，我用它说明积分不守恒是全公司的共性问题。" + PRIVATE_INFO,
+    },
+    {
+      test: /被罚|罚款|处罚|罚了|罚过/,
+      text: PRIVATE_INFO,
+    },
+    {
+      test: /超级积分[\s\S]{0,24}(交易|价格|多少钱|提现|转让)|(交易|价格|多少钱|提现|转让)[\s\S]{0,24}超级积分/,
       text:
-        "游戏活动运营 AI 工作台是我在一群科技做的，2026.03–2026.10，当时我是 AI 产品经理。用大模型生成方案、规则引擎算账、RAG 补上下文，活动方案从需求到可评审由 2～3 天缩短至 0.5～1 天。关键结果：召回率 65%→92%，误报率 30%→8%，成本误差 ±15%→0，采纳率 40%→70%。\n\n" +
-        projectTags(["workbench"]),
+        "超级积分是用户可创建的社群积分，用来运营自己的小圈子，后来因政策合规调整陆续下线。这件事让我更重视规则边界和风控。" +
+        PRIVATE_INFO,
+    },
+    {
+      test: /交易|转让|提现|兑换现金|价格|多少钱|值多少/,
+      text: PRIVATE_INFO,
+    },
+    {
+      test: /超级积分|共创玩法|社群积分/,
+      text: "超级积分是平台里的用户共创社交玩法：用户可创建社群积分、运营自己的小圈子，社交裂变很强。后来因政策合规调整陆续下线。这件事让我更重视规则边界和风控。",
+    },
+    {
+      test: /哪几款|哪些游戏|什么游戏|游戏叫什么|游戏名字|其他游戏|几款游戏/,
+      text: "中台服务的是公司 4 款游戏。具体名字我不说。\n\n" + projectTags(["hub"]),
+    },
+    {
+      test: /次留|次日留存/,
+      text: "新用户次日留存是 30%→38%，来自超级链接 APP 的 AI 新手向导，A/B 实验的结果就是 30%→38%。\n\n" + projectTags(["superlink"]),
+    },
+    {
+      test: /多少人|几个人|团队/,
+      text: "中台团队一共 10 人：我 + 2 名产品助理 + 2 名 Web + 3 名服务端 + 2 名测试。\n\n" + projectTags(["hub"]),
+    },
+    {
+      test: /后来收入|转做中台|转去负责|广告渠道/,
+      text:
+        "2026 年初广告渠道调整，公司把业务拆分为 IM 和游戏两部分；之后公司需要服务多款游戏的活动能力，我转去负责中台立项。\n\n" +
+        projectTags(["hub"]),
+    },
+    {
+      test: /用户增长|怎么来的|200\s*万|700\s*万/,
+      text: superlinkAnswer(),
+    },
+    {
+      test: /活动运营\s*AI\s*中台|AI\s*中台|中台|hub|workbench/i,
+      text:
+        "活动运营 AI 中台是我在一群科技做的，2026.03–2026.10，我是项目负责人。大模型生成方案，规则引擎算账，上线后实时对账，积分异常发现从 1～15 天缩至 30 分钟。召回率 65%→92%，误报率 30%→8%，成本测算误差 ±15%→0，超发损失下降 90%，方案到可评审 2～3 天缩至 0.5～1 天，新业务接入 2 周缩至 3 天，采纳率 40%→70%。团队 10 人：我 + 2 名产品助理 + 2 名 Web + 3 名服务端 + 2 名测试。服务公司 4 款游戏。\n\n" +
+        projectTags(["hub"]),
     },
     {
       test: /超级链接|superlink|怎么增长/i,
-      text:
-        "超级链接 APP 是休闲社交游戏平台，带 AI 新手引导。我在一群科技做这个项目，2025.03–2026.03，当时我是 AI 产品经理。注册用户从 200 万增长至 700 万，次日留存从 30% 提升至 38%，半年活动广告收入 800 万。\n\n" +
-        projectTags(["superlink"]),
+      text: superlinkAnswer(),
     },
     {
       test: /火种|huozhong|智能营销/i,
       text:
-        "火种商业平台是 AI 智能营销系统。我在怒浪体育做这个项目，2024.03–2024.12，当时我是 AI 产品经理。连接品牌方、主理人、代理商。品牌方端和主理人端 0-1，代理商端 2.0，AI 营销助手 3.0。关键结果：曝光转化 10%→14%，客单价 5600→7100元，发布耗时 30分钟→5分钟。\n\n" +
+        "火种商业平台是 AI 智能营销系统。我在怒浪体育做这个项目，2024.03–2024.12，当时我是产品经理。它连接品牌方、主理人、代理商三端，累计服务品牌 100+，处理营销需求 2 万+。品牌方端和主理人端 0-1，代理商端 2.0，AI 营销助手 3.0。曝光转化 10%→14%，客单价 5600→7100 元，发布耗时 30 分钟→5 分钟，需求转化 20%→30%。\n\n" +
         projectTags(["huozhong"]),
     },
     {
       test: /火聚|huoju|minifun/i,
       text:
-        "火聚 APP 是运动线下活动社交平台。我在怒浪体育做这个项目，2023.06–2024.12，当时我是产品经理。月活动发布量提升 20%，minifun 带动月 GMV 提升 50%，7 日留存从 25% 提升至 40%。\n\n" +
+        "火聚 APP 是运动线下活动社交平台。我在怒浪体育做这个项目，2022.11–2024.12，当时我是产品经理。月活动发布从 2000 场到 2400 场。minifun 是互动竞猜玩法（使用平台虚拟道具，不可提现），带动月 GMV 从 40 万到 60 万。7 日留存从 25% 到 40%。\n\n" +
         projectTags(["huoju"]),
     },
     {
       test: /看项目案例|项目案例|全部项目|全部案例|看作品|有哪些项目|做过哪些|四个项目|作品集/,
-      text:
-        "这是我做过的四个项目。点卡片可以打开作品集里的对应案例。\n\n" +
-        projectTags(["workbench", "superlink", "huozhong", "huoju"], true),
+      text: "这是我做过的四个项目。点卡片可以打开作品集里的对应案例。\n\n" + projectTags(["hub", "superlink", "huozhong", "huoju"], true),
     },
     {
       test: /你擅长|擅长什么|你会什么|能力范围/,
-      text: "我擅长游戏和活动运营侧的 AI 产品，范围包括 Prompt、规则引擎算账、RAG、评测（召回率、误报率、GSB），以及增长与活动变现。",
+      text: "我擅长活动数值设计、积分风控、增长变现和 AI 中台。具体包括 Prompt、规则引擎算账、RAG，以及用召回率、误报率和 GSB 做评测。",
     },
     {
       test: /为什么想做|想做 AI 产品|想做AI产品|为什么.*产品经理/,
-      text: "我已经做过游戏活动运营 AI 工作台，也做过超级链接的增长。希望继续做 AI 产品经理，把这类方法用在活动运营和增长的具体问题上。",
+      text: "我已经作为项目负责人从 0 落地活动运营 AI 中台，也做过超级链接的增长和变现。希望继续做 AI 产品经理，把这套方法用在活动运营和增长的具体问题上。",
     },
     {
       test: /你是谁|介绍一下|你叫什么|自我介绍/,
-      text: "我是王豪杰，也可以叫我杰瑞。26 岁，本科，正在找 AI 产品经理工作。做过游戏活动运营 AI 工作台、超级链接、火种商业平台和火聚这四个项目。想看某个项目可以点下面的问题，或直接问我。",
+      text: "我是王豪杰，也可以叫我杰瑞。26 岁，本科，正在找 AI 产品经理工作。做过活动运营 AI 中台、超级链接、火种商业平台和火聚这四个项目。想看某个项目可以点下面的问题，或直接问我。",
     },
     {
       test: /chatgpt|claude|deepseek|豆包|蜡笔小新|大模型|人工智能/i,
