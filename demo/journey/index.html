@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星途探险 · 演示版</title>
+<meta name="description" content="星途探险演示版。掷骰子跳格子，再打开故障演练看中台怎么熔断。演示规则与虚构数值。演示积分不可提现、不可交易。">
+<meta name="theme-color" content="#070b18">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%237eb6ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="journey.css">
+</head>
+<body>
+<a class="skip" href="#board">跳到棋盘</a>
+<header class="top">
+  <a class="back" href="../../">返回作品集</a>
+  <div class="balance" id="balance">演示积分 0</div>
+  <button class="reset" type="button" id="reset">重置</button>
+</header>
+<main>
+  <section class="hud">
+    <div class="title-row">
+      <h1>星途探险</h1>
+      <button type="button" class="help" id="help" aria-label="规则说明">?</button>
+      <div class="tickets">步数卡 <b>∞</b></div>
+    </div>
+    <p class="timer">6天 15:47:06</p>
+    <div class="progress-row">
+      <span class="chest-pill" id="chest-pill">0/35</span>
+      <div class="track" aria-hidden="true"><i id="track-fill"></i><s style="left:28.5%"></s><s style="left:57%"></s><s style="left:100%"></s></div>
+    </div>
+    <p class="sub" id="explore-line">探险次数 0 · 阶段奖励 10 / 20 / 35</p>
+    <p class="badge">演示规则与虚构数值</p>
+    <p class="fine">演示积分不可提现、不可交易。倒计时是静态的。</p>
+  </section>
+
+  <section class="table" id="board-wrap">
+    <div class="board" id="board"></div>
+  </section>
+
+  <p class="log" id="log" aria-live="polite"></p>
+  <div class="dock">
+    <div class="bag">
+      <span id="shard-count">碎片 0</span>
+      <button type="button" id="craft" hidden>用 10 个碎片换星环挂件</button>
+      <span id="buff" hidden>下次积分 ×2</span>
+    </div>
+    <div class="plays">
+      <button type="button" class="play" id="roll">
+        <i id="die" aria-hidden="true">1</i>
+        <span>掷骰子</span>
+      </button>
+      <button type="button" class="play ten" id="roll10">连掷 10 次</button>
+    </div>
+  </div>
+
+  <section class="stages" id="stages" aria-label="阶段奖励"></section>
+
+  <section class="fault-box">
+    <label class="switch">
+      <input type="checkbox" id="fault">
+      <span>故障演练：模拟研发把「开宝箱」也计入探险次数</span>
+    </label>
+    <p class="fine">打开之后，每开一次宝箱，探险次数会多 3。下面的监控按 1 万名虚拟玩家在跑，不是你刚掷的那几下。</p>
+  </section>
+
+  <section class="monitor" id="monitor">
+    <header>
+      <h2>运营后台 · 实时对账</h2>
+      <p class="fine">10,000 名虚拟玩家。现实 1 秒 = 模拟 10 分钟。</p>
+    </header>
+    <div class="legend"><span><i class="dash"></i>预期</span><span><i class="solid"></i>实际</span><b id="clock">模拟 0 分钟</b></div>
+    <svg id="chart" viewBox="0 0 320 168" role="img" aria-label="阶段奖励领取人数"></svg>
+    <div class="recon" id="recon"></div>
+    <div id="alert"></div>
+  </section>
+</main>
+
+<div class="mask" id="mask" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rule-title">
+    <h2 id="rule-title">怎么计数</h2>
+    <p class="key">探险次数 = 掷骰子次数。开宝箱、问号事件不计入探险次数。</p>
+    <ul>
+      <li>积分格：+10 到 50 演示积分</li>
+      <li>碎片格：+1 星图碎片，集满 10 个可以换一件装饰</li>
+      <li>宝箱格：连开 3 个小宝箱，各 +20 到 80 演示积分</li>
+      <li>问号格：前进 2 格、后退 1 格，或下一次积分翻倍</li>
+      <li>满 10 / 20 / 35 次可以领阶段奖励，每档一次</li>
+    </ul>
+    <p>演示积分不可提现、不可交易。</p>
+    <button type="button" id="close-rule">知道了</button>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="journey.js"></script>
+</body>
+</html>

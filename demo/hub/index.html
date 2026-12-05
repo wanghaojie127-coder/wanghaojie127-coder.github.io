@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运营活动中台 · 演示版</title>
+<meta name="description" content="运营活动中台演示版。选一个活动需求，看方案生成、规则算账和上线监控。演示规则与虚构数值。演示积分不可提现、不可交易。">
+<meta name="theme-color" content="#F2F2EE">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232340FF'/%3E%3Ctext x='32' y='42' font-family='sans-serif' font-size='28' font-weight='700' text-anchor='middle' fill='%23D4F53C'%3E中%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="hub.css">
+</head>
+<body>
+<a class="skip" href="#app">跳到步骤</a>
+<header class="top">
+  <a class="back" href="../../">返回作品集</a>
+  <button class="reset" type="button" id="reset">重置</button>
+</header>
+<main>
+  <p class="eyebrow">运营活动中台 · 演示版</p>
+  <h1>选一个活动需求，看它怎么被生成、校验、再挂上监控。</h1>
+  <p class="badge">演示规则与虚构数值</p>
+  <p class="fine">演示积分不可提现、不可交易。活动里的金额和积分都是虚构的，用来把规则走一遍。</p>
+  <div id="app"></div>
+
+  <section class="panel" id="eval" aria-labelledby="eval-title">
+    <h2 id="eval-title">评测看板</h2>
+    <p class="fine">这组是中台项目的评测结果，基线是人工审核。它和上面那套虚构活动不是同一笔数。</p>
+    <div class="stats">
+      <article><b>200 条</b><span>评测集，覆盖 4 款游戏</span></article>
+      <article><b>65% → 92%</b><span>召回率</span></article>
+      <article><b>30% → 8%</b><span>误报率</span></article>
+      <article><b>±15% → 0</b><span>成本测算误差</span></article>
+    </div>
+  </section>
+
+  <section class="panel" id="arch" aria-labelledby="arch-title">
+    <h2 id="arch-title">架构</h2>
+    <p class="arch-note">模型负责不确定的事，规则负责确定的事。</p>
+    <svg class="arch" viewBox="0 0 320 760" role="img" aria-labelledby="arch-title">
+      <g font-family="PingFang SC, Noto Sans SC, sans-serif">
+        <g>
+          <rect x="28" y="8" width="264" height="64" rx="12" fill="#2340FF"/>
+          <text x="160" y="46" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">运营需求</text>
+        </g>
+        <path d="M160 72 v20" stroke="#141413" stroke-width="1.5" fill="none"/>
+        <path d="M154 86 l6 8 l6-8" fill="#141413"/>
+        <g>
+          <rect x="28" y="100" width="264" height="72" rx="12" fill="#fff" stroke="#141413"/>
+          <text x="160" y="128" text-anchor="middle" fill="#141413" font-size="16" font-weight="700">大模型</text>
+          <text x="160" y="150" text-anchor="middle" fill="#6B6A63" font-size="13">方案生成 / 配置抽取</text>
+        </g>
+        <path d="M160 172 v20" stroke="#141413" stroke-width="1.5"/>
+        <path d="M154 186 l6 8 l6-8" fill="#141413"/>
+        <g>
+          <rect x="28" y="200" width="264" height="72" rx="12" fill="#D4F53C" stroke="#141413"/>
+          <text x="160" y="228" text-anchor="middle" fill="#141413" font-size="16" font-weight="700">规则引擎</text>
+          <text x="160" y="250" text-anchor="middle" fill="#141413" font-size="13">8 条规则 + 业务参数</text>
+        </g>
+        <path d="M160 272 v20" stroke="#141413" stroke-width="1.5"/>
+        <path d="M154 286 l6 8 l6-8" fill="#141413"/>
+        <g>
+          <rect x="28" y="300" width="264" height="64" rx="12" fill="#fff" stroke="#141413"/>
+          <text x="160" y="338" text-anchor="middle" fill="#141413" font-size="16" font-weight="700">验收用例</text>
+        </g>
+        <path d="M160 364 v20" stroke="#141413" stroke-width="1.5"/>
+        <path d="M154 378 l6 8 l6-8" fill="#141413"/>
+        <g>
+          <rect x="28" y="392" width="264" height="64" rx="12" fill="#fff" stroke="#141413"/>
+          <text x="160" y="430" text-anchor="middle" fill="#141413" font-size="16" font-weight="700">上线实时对账</text>
+        </g>
+        <path d="M160 456 v20" stroke="#141413" stroke-width="1.5"/>
+        <path d="M154 470 l6 8 l6-8" fill="#141413"/>
+        <g>
+          <rect x="28" y="484" width="264" height="64" rx="12" fill="#fff" stroke="#D12B1F"/>
+          <text x="160" y="522" text-anchor="middle" fill="#D12B1F" font-size="16" font-weight="700">熔断告警</text>
+        </g>
+        <path d="M160 548 v20" stroke="#141413" stroke-width="1.5"/>
+        <path d="M154 562 l6 8 l6-8" fill="#141413"/>
+        <g>
+          <rect x="28" y="576" width="264" height="72" rx="12" fill="#141413"/>
+          <text x="160" y="604" text-anchor="middle" fill="#F2F2EE" font-size="16" font-weight="700">复盘入库</text>
+          <text x="160" y="626" text-anchor="middle" fill="#D4F53C" font-size="13">RAG 知识库</text>
+        </g>
+      </g>
+    </svg>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="hub.js"></script>
+</body>
+</html>
