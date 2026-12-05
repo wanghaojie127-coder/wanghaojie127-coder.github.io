@@ -88,7 +88,7 @@ window.SITE = {
       actions: "混合架构：模型生成方案、抽取配置，规则引擎算账校验，杜绝编造数字。\n中台化设计：风险规则拆为「通用规则 + 业务参数」两层，模板与知识库按业务隔离，新业务只需配参数即可接入。\n沉淀 8 条通用数值风险规则（预算占用、大奖上限、积分通胀、新号套利等），按红黄绿三级预警。\n资产风控：方案拆解为结构化计数口径并生成验收用例；上线后按数值预期实时对账，偏离即熔断告警。\n覆盖 4 款游戏的 200 条评测集，以人工审核为基线迭代 Prompt 与规则；沉淀《活动资产风控规范》。",
       result: "召回率 65%→92%，误报率 30%→8%，成本测算误差 ±15%→0；异常发现 1～15 天→30 分钟内，超发损失下降 90%；方案到可评审 2～3 天→0.5～1 天；新业务接入 2 周→3 天；采纳率 40%→70%。",
       review: "确定的事交给规则，不确定的事交给模型；关键规则不能只写在 PRD 里，要变成必须通过的用例。",
-      links: [{ text: "玩一下中台 Demo", href: "#lab" }]
+      links: [{ text: "玩一下运营活动中台", href: "demo/hub/" }]
     },
     {
       id: "superlink",
@@ -104,8 +104,8 @@ window.SITE = {
       result: "注册用户 200 万→700 万；广告收入 7 个月从 0 增至 3200 万，主导活动板块贡献 800 万；问答准确率 72%→90%；A/B 实验中新用户次留 30%→38%。",
       review: "活动规则里「怎么计数、有没有上限」，直接决定会被怎么薅，这也是后来做中台风控的起点。",
       links: [
-        { text: "玩一下跳格子活动", href: "#lab" },
-        { text: "玩一下祈愿抽奖", href: "#sandbox" }
+        { text: "玩一下跳格子活动", href: "demo/journey/" },
+        { text: "玩一下祈愿抽奖", href: "demo/wish/" }
       ]
     },
     {
@@ -154,26 +154,13 @@ window.SITE = {
     }
   },
 
-  // 抽奖活动数值沙盘先留在 Demo 实验室。完整祈愿页完成前不删。
+  // Demo 实验室只留三张入口。抽奖沙盘在 demo/wish/。
   lab: {
-    title: "抽奖活动数值沙盘",
-    note: "星愿祈愿的抽奖数值沙盘先留在这里。演示规则与虚构数值。演示积分不可提现、不可交易。",
     entrances: [
-      { title: "中台 Demo", text: "一个活动从需求到上线监控", status: "完整互动页后续开放" },
-      { title: "星途探险", text: "跳格子活动 + 故障演练", status: "完整互动页后续开放" },
-      { title: "星愿祈愿", text: "抽奖活动 + 数值沙盘", href: "#sandbox", action: "打开数值沙盘" }
-    ],
-    params: [
-      { key: "dau", label: "日活用户数 DAU", value: 100000, min: 1000, max: 1000000, step: 1000, unit: "人" },
-      { key: "join", label: "活动参与率", value: 30, min: 1, max: 100, step: 1, unit: "%" },
-      { key: "draws", label: "人均每日抽奖次数", value: 3, min: 1, max: 20, step: 1, unit: "次" },
-      { key: "points", label: "每次抽奖消耗演示积分", value: 100, min: 10, max: 1000, step: 10, unit: "分" },
-      { key: "cost", label: "每次抽奖平均奖品成本", value: 0.02, min: 0, max: 0.5, step: 0.01, unit: "元" },
-      { key: "adRate", label: "每次抽奖附带激励视频概率", value: 60, min: 0, max: 100, step: 1, unit: "%" },
-      { key: "ecpm", label: "广告 eCPM（每千次）", value: 40, min: 1, max: 200, step: 1, unit: "元" }
-    ],
-    positive: "这个配置能赚钱，可以考虑提高奖品吸引力，换取更高的参与率。",
-    negative: "奖品成本超过了广告收入，需要降低奖品成本或提高广告触达。"
+      { title: "运营活动中台", text: "一个活动从需求到上线监控", href: "demo/hub/", action: "进入演示" },
+      { title: "星途探险", text: "跳格子活动 + 故障演练", href: "demo/journey/", action: "进入演示" },
+      { title: "星愿祈愿", text: "抽奖活动 + 数值沙盘", href: "demo/wish/", action: "进入演示" }
+    ]
   },
 
   // 写作：没有可公开的文章，整段隐藏

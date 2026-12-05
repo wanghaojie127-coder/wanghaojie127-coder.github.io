@@ -140,31 +140,12 @@
       var L = S.lab;
       var cards = (L.entrances || []).map(function (item, i) {
         var inner = '<span class="no">0' + (i + 1) + "</span><h3>" + esc(item.title) + "</h3><p>" + t(item.text) + "</p>" +
-          (filled(item.action) ? '<span class="go">' + esc(item.action) + "</span>" : "") +
-          (filled(item.status) ? '<span class="status">' + esc(item.status) + "</span>" : "");
+          (filled(item.action) ? '<span class="go">' + esc(item.action) + "</span>" : "");
         return filled(item.href)
           ? '<a class="demo-card" href="' + esc(item.href) + '">' + inner + "</a>"
           : '<article class="demo-card">' + inner + "</article>";
       }).join("");
-      return (cards ? '<div class="demo-grid">' + cards + "</div>" : "") +
-        '<div id="sandbox">' +
-        (filled(L.note) ? '<p class="sandbox-note">' + t(L.note) + "</p>" : "") +
-        '<div class="lab"><form class="lab-in" onsubmit="return false"><h3>' + esc(L.title) + "<small>黄色格子可编辑</small></h3>" +
-        L.params.map(function (p) {
-          var id = "p-" + p.key;
-          return '<div class="param"><label for="' + id + '">' + esc(p.label) + "</label>" +
-            '<div class="box"><input type="number" id="' + id + '" data-k="' + p.key + '" value="' + p.value + '" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '" inputmode="decimal"><span>' + esc(p.unit) + "</span></div>" +
-            '<input type="range" aria-label="' + esc(p.label) + '" data-r="' + p.key + '" value="' + p.value + '" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '"></div>';
-        }).join("") +
-        '<button class="reset" type="button">重置为默认值</button></form>' +
-        '<div class="lab-out" aria-live="polite"><h3>每日结果<small>实时计算</small></h3><ul class="out">' +
-        '<li><span>每日抽奖总次数<span class="f">DAU × 参与率 × 人均次数</span></span><b data-o="draws"></b></li>' +
-        '<li><span>每日演示积分回收量<span class="f">抽奖次数 × 每次消耗演示积分</span></span><b data-o="points"></b></li>' +
-        '<li><span>每日奖品成本<span class="f">抽奖次数 × 每次奖品成本</span></span><b data-o="cost"></b></li>' +
-        '<li><span>每日广告收入<span class="f">抽奖次数 × 广告概率 × eCPM ÷ 1000</span></span><b data-o="ad"></b></li>' +
-        '<li class="big"><span>每日毛利<span class="f">广告收入 − 奖品成本</span></span><b data-o="profit"></b></li>' +
-        '<li><span>投入产出比<span class="f">广告收入 ÷ 奖品成本</span></span><b data-o="roi"></b></li>' +
-        '</ul><p class="verdict"></p></div></div></div>';
+      return cards ? '<div class="demo-grid">' + cards + "</div>" : "";
     },
     writing: function () {
       var W = S.writing;
@@ -367,55 +348,4 @@
     scrollToCases();
     focusClose();
   });
-
-  /* ---------- 数值沙盘 ---------- */
-  var lab = $(".lab");
-  if (lab) {
-    var P = {};
-    S.lab.params.forEach(function (p) { P[p.key] = p; });
-    var fmt = function (n, d) { return n.toLocaleString("zh-CN", { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: d == null ? 0 : d }); };
-    function read(k) {
-      var v = parseFloat($('[data-k="' + k + '"]', lab).value);
-      if (isNaN(v)) v = P[k].value;
-      return Math.min(P[k].max, Math.max(P[k].min, v));
-    }
-    function calc() {
-      var draws = read("dau") * read("join") / 100 * read("draws");
-      var points = draws * read("points");
-      var cost = draws * read("cost");
-      var ad = draws * read("adRate") / 100 * read("ecpm") / 1000;
-      var profit = ad - cost;
-      var roi = cost > 0 ? ad / cost : Infinity;
-      return { draws: draws, points: points, cost: cost, ad: ad, profit: profit, roi: roi };
-    }
-    function render() {
-      var r = calc(), o = function (k) { return $('[data-o="' + k + '"]', lab); };
-      o("draws").textContent = fmt(r.draws) + " 次";
-      o("points").textContent = fmt(r.points);
-      o("cost").textContent = "¥ " + fmt(r.cost, 2);
-      o("ad").textContent = "¥ " + fmt(r.ad, 2);
-      o("profit").textContent = (r.profit < 0 ? "−¥ " : "¥ ") + fmt(Math.abs(r.profit), 2);
-      o("profit").className = r.profit >= 0 ? "pos" : "neg";
-      o("roi").textContent = isFinite(r.roi) ? fmt(r.roi, 2) : "∞";
-      var v = $(".verdict", lab);
-      v.textContent = r.profit >= 0 ? S.lab.positive : S.lab.negative;
-      v.classList.toggle("neg", r.profit < 0);
-    }
-    lab.addEventListener("input", function (e) {
-      var k = e.target.getAttribute("data-k") || e.target.getAttribute("data-r");
-      if (!k) return;
-      var other = e.target.hasAttribute("data-k") ? $('[data-r="' + k + '"]', lab) : $('[data-k="' + k + '"]', lab);
-      other.value = e.target.value;
-      render();
-    });
-    lab.addEventListener("change", function (e) {
-      var k = e.target.getAttribute("data-k");
-      if (k) { var v = read(k); e.target.value = v; $('[data-r="' + k + '"]', lab).value = v; render(); }
-    });
-    $(".reset", lab).addEventListener("click", function () {
-      S.lab.params.forEach(function (p) { $('[data-k="' + p.key + '"]', lab).value = p.value; $('[data-r="' + p.key + '"]', lab).value = p.value; });
-      render();
-    });
-    render();
-  }
 })();
