@@ -70,14 +70,39 @@ const PROJECTS = {
   },
 };
 
+const CHIPS = {
+  intro: "介绍一下你自己",
+  cases: "看项目案例",
+  workbench: "游戏活动运营 AI 工作台",
+  superlink: "超级链接是怎么增长的",
+  skills: "你擅长什么",
+  why: "为什么想做 AI 产品经理",
+};
+
 const CHIP_QUESTIONS = [
-  "介绍一下你自己",
-  "看项目案例",
-  "游戏活动运营 AI 工作台",
-  "超级链接是怎么增长的",
-  "你擅长什么",
-  "为什么想做 AI 产品经理",
+  CHIPS.intro,
+  CHIPS.cases,
+  CHIPS.workbench,
+  CHIPS.superlink,
+  CHIPS.skills,
+  CHIPS.why,
 ];
+
+// 每条回复最多带这些相关追问，不另编问题。已经问过的会再滤掉。
+const FOLLOWUPS = {
+  opening: [CHIPS.intro, CHIPS.cases, CHIPS.skills],
+  intro: [CHIPS.cases, CHIPS.skills, CHIPS.why],
+  workbench: [CHIPS.superlink, CHIPS.cases, CHIPS.skills],
+  superlink: [CHIPS.workbench, CHIPS.cases, CHIPS.skills],
+  huozhong: [CHIPS.cases, CHIPS.workbench, CHIPS.superlink],
+  huoju: [CHIPS.cases, CHIPS.workbench, CHIPS.superlink],
+  cases: [CHIPS.workbench, CHIPS.superlink, CHIPS.skills],
+  skills: [CHIPS.why, CHIPS.cases, CHIPS.workbench],
+  why: [CHIPS.cases, CHIPS.skills, CHIPS.workbench],
+  generic: [CHIPS.intro, CHIPS.cases, CHIPS.skills],
+};
+
+const MAX_CHIPS = 3;
 
 const STICKER_TAG = /\[\[sticker:\s*([a-z0-9-]+)\s*\]\]/gi;
 const PROJECT_TAG = /\[\[project:\s*([a-z0-9-]+)\s*\]\]/gi;
@@ -87,6 +112,9 @@ const state = {
   history: [],
   lastBotHadSticker: false,
   busy: false,
+  asked: new Set(),
+  intent: "opening",
+  lastBotRow: null,
 };
 
 const el = {
@@ -313,14 +341,64 @@ function clearChips() {
   el.transcript.querySelectorAll(".suggest").forEach((node) => node.remove());
 }
 
+function normalizeAsk(s) {
+  return String(s || "")
+    .trim()
+    .replace(/[\u3000\s]+/g, "")
+    .replace(/[。！？!?.,，、~～]+/g, "")
+    .toLowerCase();
+}
+
+function rememberAsked(message) {
+  const norm = normalizeAsk(message);
+  if (!norm) return;
+  for (const question of CHIP_QUESTIONS) {
+    const key = normalizeAsk(question);
+    if (key && norm.includes(key)) state.asked.add(question);
+  }
+}
+
+// 和 demoAdapter 同一顺序，追问才跟得上刚才那条回答。
+function classifyIntent(message) {
+  const t = message.trim();
+  if (!t) return "opening";
+  if (/电话|微信|邮箱|联系方式|怎么联系/.test(t)) return "generic";
+  if (/游戏活动运营|AI 工作台|AI工作台|工作台|workbench/i.test(t)) return "workbench";
+  if (/超级链接|superlink|怎么增长/i.test(t)) return "superlink";
+  if (/火种|huozhong|智能营销/i.test(t)) return "huozhong";
+  if (/火聚|huoju|minifun/i.test(t)) return "huoju";
+  if (/看项目案例|项目案例|全部项目|全部案例|看作品|有哪些项目|做过哪些|四个项目|作品集/.test(t)) return "cases";
+  if (/你擅长|擅长什么|你会什么|能力范围/.test(t)) return "skills";
+  if (/为什么想做|想做 AI 产品|想做AI产品|为什么.*产品经理/.test(t)) return "why";
+  if (/你是谁|介绍一下|你叫什么|自我介绍/.test(t)) return "intro";
+  return "generic";
+}
+
+function pickFollowups(intent) {
+  const list = FOLLOWUPS[intent] || FOLLOWUPS.generic;
+  const out = [];
+  for (const question of list) {
+    if (state.asked.has(question)) continue;
+    out.push(question);
+    if (out.length >= MAX_CHIPS) break;
+  }
+  return out;
+}
+
 function renderChips(row) {
   clearChips();
-  if (!row || !row.classList.contains("bot")) return;
+  if (row) state.lastBotRow = row;
+  const host = state.lastBotRow;
+  if (!host || !host.isConnected || !host.classList.contains("bot")) return;
+  if (el.input && el.input.value.trim()) return;
+
+  const questions = pickFollowups(state.intent);
+  if (!questions.length) return;
 
   const suggest = document.createElement("div");
   suggest.className = "suggest";
-  suggest.setAttribute("aria-label", "常见问题");
-  for (const question of CHIP_QUESTIONS) {
+  suggest.setAttribute("aria-label", "还可以问");
+  for (const question of questions) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "jerry-chip";
@@ -331,8 +409,14 @@ function renderChips(row) {
     suggest.appendChild(btn);
   }
   // 放在气泡/卡片下面单独一行，头像仍贴在气泡旁，不跟 chips 齐底。
-  row.appendChild(suggest);
+  host.appendChild(suggest);
   scrollToLatest();
+}
+
+function syncChipsWithDraft() {
+  if (state.busy) return;
+  if (el.input && el.input.value.trim()) clearChips();
+  else renderChips(state.lastBotRow);
 }
 
 function resizeInput() {
@@ -473,6 +557,8 @@ async function handleSend(raw) {
   el.input.value = "";
   resizeInput();
   clearChips();
+  rememberAsked(message);
+  state.intent = classifyIntent(message);
   appendMessage({ role: "user", text: message });
   state.history.push({ role: "user", text: message });
   scrollToLatest();
@@ -609,7 +695,10 @@ function boot() {
     }
   });
 
-  el.input.addEventListener("input", resizeInput);
+  el.input.addEventListener("input", () => {
+    resizeInput();
+    syncChipsWithDraft();
+  });
 
   document.querySelectorAll("[data-jerry-open]").forEach((btn) => {
     btn.addEventListener("click", () => {
