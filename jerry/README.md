@@ -13,10 +13,10 @@ POST { "message": "用户这句话", "history": [{ "role": "user", "text": "..."
 ```
 
 ```json
-{ "text": "杰瑞的回复", "sticker": "think", "projects": ["workbench"], "cases": false }
+{ "text": "杰瑞的回复", "sticker": "think", "projects": ["hub"], "cases": false }
 ```
 
-`sticker`、`projects`、`cases` 都可以不传。也可以把 `[[sticker:id]]`、`[[project:workbench]]`、`[[cases]]` 写在 `text` 里，页面会去掉标签再显示。系统提示词在 `system-prompt.md`。
+`sticker`、`projects`、`cases` 都可以不传。也可以把 `[[sticker:id]]`、`[[project:hub]]`、`[[cases]]` 写在 `text` 里，页面会去掉标签再显示。`workbench` 会当成 `hub`。系统提示词在 `system-prompt.md`。
 
 ## 行为
 
@@ -26,10 +26,11 @@ POST { "message": "用户这句话", "history": [{ "role": "user", "text": "..."
 
 项目卡在新标签打开：
 
-- `workbench` → https://haojiewang.com/#workbench
+- `hub` → https://haojiewang.com/#hub
+- `workbench` → 与 hub 同一案例，https://haojiewang.com/#workbench
 - `superlink` → https://haojiewang.com/#superlink
 - `huozhong` → https://haojiewang.com/#huozhong
 - `huoju` → https://haojiewang.com/#huoju
 - `[[cases]]` → https://haojiewang.com/#cases
 
-数字以 `chat.js` 和 `system-prompt.md` 为准。不写电话、微信或邮箱。
+数字以 `chat.js` 和 `system-prompt.md` 为准。问到联系方式时只回复简历里的邮箱。
