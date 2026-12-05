@@ -35,12 +35,16 @@
   var sections = S.sections.filter(function (s) { return s.visible !== false; });
 
   /* ---------- 导航 ---------- */
+  var jerryNav = (S.jerry && filled(S.jerry.nav))
+    ? '<li><button type="button" class="jerry-nav" data-jerry-open aria-haspopup="dialog" aria-expanded="false" aria-controls="jerry-panel">' + esc(S.jerry.nav) + "</button></li>"
+    : "";
   var nav = $("#nav");
   nav.innerHTML = '<div class="wrap">' +
     '<a class="brand" href="#top"><i aria-hidden="true">j</i>' + esc(S.brand) + "</a>" +
     '<button class="menu-btn" aria-expanded="false" aria-controls="navlinks">菜单</button>' +
     '<ul class="links" id="navlinks">' +
     sections.map(function (s) { return '<li><a href="#' + s.type + '">' + esc(s.nav) + "</a></li>"; }).join("") +
+    jerryNav +
     (S.contact && (filled(S.contact.email) || filled(S.contact.wechat) || filled(S.contact.account))
       ? '<li><a href="#contact">联系</a></li>' : "") + "</ul></div>";
   var menuBtn = $(".menu-btn", nav), links = $(".links", nav);
@@ -75,12 +79,15 @@
   var resumeBtn = resumeReady
     ? '<a class="btn ghost" href="' + esc(H.resume.href) + '" download>' + esc(H.resume.text) + "</a>"
     : '<span class="btn" aria-disabled="true">' + esc(H.resume.text) + resumeNote + "</span>";
+  var jerryHero = (S.jerry && filled(S.jerry.nav))
+    ? '<button type="button" class="btn ghost" data-jerry-open aria-haspopup="dialog" aria-expanded="false" aria-controls="jerry-panel">' + esc(S.jerry.nav) + "</button>"
+    : "";
   $("#top").innerHTML = '<div class="wrap">' +
     '<div class="h-top"><b>' + esc(H.name) + "</b><span>" + esc(H.eyebrow) + "</span></div>" +
     '<div class="h-stage"><div class="wordmark" aria-hidden="true">' + esc(H.wordmark) + "</div>" + chart + "</div>" +
     '<div class="h-body">' +
       '<div><h1 class="h-head">' + H.headline.map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("") + "</h1>" +
-      '<div class="h-cta"><a class="btn solid" href="' + esc(H.primary.href) + '">' + esc(H.primary.text) + "</a>" + resumeBtn + "</div></div>" +
+      '<div class="h-cta"><a class="btn solid" href="' + esc(H.primary.href) + '">' + esc(H.primary.text) + "</a>" + jerryHero + resumeBtn + "</div></div>" +
       '<dl class="h-meta">' + H.meta.map(function (m) { return "<dt>" + esc(m.label) + "</dt><dd>" + t(m.value) + "</dd>"; }).join("") + "</dl>" +
     "</div></div>";
 

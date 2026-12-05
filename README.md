@@ -10,5 +10,9 @@
 ## 本地预览
 直接双击 `index.html` 即可。
 
+## 问杰瑞
+导航和首屏的「问杰瑞」会打开站内聊天。回复和常见问题在 `jerry/chat.js`，表情包在 `jerry/stickers/`。
+把文件顶部的 `CHAT_ENDPOINT` 改成后端地址即可换成真实回复；留空时用本地演示回复。
+
 ## 发布
 本仓库已开启 GitHub Pages：改完内容后 `git add -A && git commit -m "更新内容" && git push`，约 1 分钟后线上自动更新。
