@@ -283,8 +283,6 @@ button,input{font:inherit;color:inherit}
 .jerry-avatar{width:44px;height:44px;border-radius:12px;object-fit:contain;background:var(--cell);border:1px solid var(--rule);flex:none}
 .jerry-row h2{font-size:17px;font-weight:700;line-height:1.25;letter-spacing:0;margin-right:auto;min-width:0}
 .jerry-tag{margin-top:6px;font-size:13px;line-height:1.45;color:var(--mute)}
-.jerry-mode{flex:none;display:inline-flex;align-items:center;padding:5px 8px;border-radius:8px;background:var(--lime);border:1px solid var(--lime);color:var(--ink);font:600 12px/1 var(--mono);white-space:nowrap}
-.jerry-mode[hidden]{display:none}
 .jerry-close{flex:none;border:1px solid var(--rule);background:var(--cell);border-radius:10px;padding:6px 12px;cursor:pointer;font-size:14px}
 .jerry-close:hover{border-color:var(--ink)}
 .jerry-transcript{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 16px 22px;display:flex;flex-direction:column;gap:16px}

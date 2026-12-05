@@ -6,7 +6,7 @@
 
 ## 回复从哪来
 
-`chat.js` 顶部的 `CHAT_ENDPOINT` 留空时，用文件里的本地演示回复，面板会显示「本地预览」。改成后端地址（例如 `"/chat"`）后走真实接口：
+`chat.js` 顶部的 `CHAT_ENDPOINT` 留空时，用文件里的本地演示回复。改成后端地址（例如 `"/chat"`）后走真实接口：
 
 ```json
 POST { "message": "用户这句话", "history": [{ "role": "user", "text": "..." }] }

@@ -24,7 +24,6 @@ window.SITE = {
     tagline: "游戏客服，有问题可以问我",
     placeholder: "输入你的问题",
     send: "发送",
-    preview: "本地预览",
     close: "关闭"
   },
 

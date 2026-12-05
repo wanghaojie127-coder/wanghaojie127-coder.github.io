@@ -7,7 +7,7 @@
  * sticker 必须是 STICKERS 里的 id；也可以把 [[sticker:id]] 写在 text 里。
  * 问到具体项目时，把 [[project:id]] 写在 text 里（id：workbench、superlink、huozhong、huoju）。
  * 需要「看全部案例」时，可写 [[cases]]。
- * 未配置时走本地演示回复，面板上会显示「本地预览」。
+ * 未配置时走本地演示回复。
  */
 const CHAT_ENDPOINT = null;
 
@@ -95,7 +95,6 @@ const el = {
   form: null,
   input: null,
   send: null,
-  modePill: null,
 };
 
 let panelOpen = false;
@@ -115,7 +114,6 @@ function mount() {
   const tagline = copy.tagline || "游戏客服，有问题可以问我";
   const placeholder = copy.placeholder || "输入你的问题";
   const sendLabel = copy.send || "发送";
-  const preview = copy.preview || "本地预览";
   const closeLabel = copy.close || "关闭";
   root.setAttribute("aria-hidden", "true");
   root.innerHTML =
@@ -125,7 +123,6 @@ function mount() {
         '<div class="jerry-row">' +
           '<img class="jerry-avatar" src="jerry/stickers/hi.png" alt="" width="44" height="44">' +
           '<h2 id="jerry-title">' + esc(name) + "</h2>" +
-          '<span class="jerry-mode" id="jerry-mode" hidden>' + esc(preview) + "</span>" +
           '<button type="button" class="jerry-close" data-jerry-close>' + esc(closeLabel) + "</button>" +
         "</div>" +
         '<p class="jerry-tag">' + esc(tagline) + "</p>" +
@@ -142,7 +139,6 @@ function mount() {
   el.form = document.getElementById("jerry-composer");
   el.input = document.getElementById("jerry-input");
   el.send = document.getElementById("jerry-send");
-  el.modePill = document.getElementById("jerry-mode");
   return Boolean(el.transcript && el.form && el.input && el.send);
 }
 
@@ -581,7 +577,6 @@ function closePanel(opts) {
 
 function boot() {
   if (!mount()) return;
-  if (!CHAT_ENDPOINT && el.modePill) el.modePill.hidden = false;
 
   const opening = applyStickerPolicy(
     parseModelOutput({
