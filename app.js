@@ -35,18 +35,21 @@
   var sections = S.sections.filter(function (s) { return s.visible !== false; });
 
   /* ---------- 导航 ---------- */
+  // 问杰瑞单独放在右侧，中间只留板块。贴纸和文字都在同一个按钮里。
   var jerryNav = (S.jerry && filled(S.jerry.nav))
-    ? '<li><button type="button" class="jerry-nav" data-jerry-open aria-haspopup="dialog" aria-expanded="false" aria-controls="jerry-panel">' + esc(S.jerry.nav) + "</button></li>"
+    ? '<button type="button" class="jerry-nav" data-jerry-open aria-haspopup="dialog" aria-expanded="false" aria-controls="jerry-panel">' +
+        '<img class="jerry-ask-mark" src="jerry/stickers/why.png" alt="" width="32" height="32" draggable="false" aria-hidden="true">' +
+        '<span class="jerry-ask-label">' + esc(S.jerry.nav) + "</span></button>"
     : "";
   var nav = $("#nav");
   nav.innerHTML = '<div class="wrap">' +
     '<a class="brand" href="#top"><i aria-hidden="true">j</i>' + esc(S.brand) + "</a>" +
-    '<button class="menu-btn" aria-expanded="false" aria-controls="navlinks">菜单</button>' +
     '<ul class="links" id="navlinks">' +
     sections.map(function (s) { return '<li><a href="#' + s.type + '">' + esc(s.nav) + "</a></li>"; }).join("") +
-    jerryNav +
     (S.contact && (filled(S.contact.email) || filled(S.contact.wechat) || filled(S.contact.account))
-      ? '<li><a href="#contact">联系</a></li>' : "") + "</ul></div>";
+      ? '<li><a href="#contact">联系</a></li>' : "") + "</ul>" +
+    jerryNav +
+    '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="navlinks">菜单</button></div>';
   var menuBtn = $(".menu-btn", nav), links = $(".links", nav);
   menuBtn.addEventListener("click", function () {
     var open = links.classList.toggle("show");
@@ -56,6 +59,13 @@
   links.addEventListener("click", function (e) {
     if (e.target.tagName === "A") { links.classList.remove("show"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.textContent = "菜单"; }
   });
+  function syncNavHeight() {
+    document.documentElement.style.setProperty("--nav-h", nav.offsetHeight + "px");
+  }
+  syncNavHeight();
+  window.addEventListener("resize", syncNavHeight);
+  if (window.ResizeObserver) new ResizeObserver(syncNavHeight).observe(nav);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncNavHeight);
   function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 20); }
   window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
