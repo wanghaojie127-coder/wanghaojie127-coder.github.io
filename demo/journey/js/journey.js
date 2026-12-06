@@ -3,7 +3,8 @@
  *
  * 规则摘要：
  *  - 探险次数 = 掷骰子次数；开宝箱、问号事件不计入
- *  - 阶段奖励档位：10 / 20 / 35
+ *  - 阶段奖励档位：10 / 20 / 35，从棋盘宝箱进入页面领取
+ *  - 连抽固定 10 次
  *  - 收集格 0/4，满则变绿；Q 币格给整数金币；问号：前进2 / 后退1 / 下格双倍
  *  - 故障演练：开宝箱被误计为探险次数（演示为 +3 且红字）
  */
@@ -301,6 +302,48 @@
     }
     board.appendChild(frag);
     placeHero(false);
+    mountRollAnchor();
+  }
+
+  function loopCenterPercent() {
+    let sx = 0;
+    let sy = 0;
+    for (const [x, y] of RING) {
+      sx += x / 5.86;
+      sy += (y - 400) / 5;
+    }
+    return { x: sx / RING.length, y: sy / RING.length };
+  }
+
+  function mountRollAnchor() {
+    const board = $('#board');
+    const anchor = document.createElement('div');
+    anchor.id = 'rollAnchor';
+    anchor.className = 'roll-anchor';
+    const center = loopCenterPercent();
+    anchor.style.left = center.x + '%';
+    anchor.style.top = center.y + '%';
+    anchor.innerHTML = '<div class="roll-card hidden" id="rollCard" aria-live="polite" aria-hidden="true"><span id="rollNum"></span></div>';
+    board.appendChild(anchor);
+  }
+
+  function hideRollCard() {
+    const card = $('#rollCard');
+    if (!card) return;
+    card.classList.add('hidden');
+    card.classList.remove('pop');
+    card.setAttribute('aria-hidden', 'true');
+  }
+
+  function showRollCard(value) {
+    const card = $('#rollCard');
+    if (!card) return;
+    $('#rollNum').textContent = String(value);
+    card.classList.remove('pop');
+    card.classList.remove('hidden');
+    card.setAttribute('aria-hidden', 'false');
+    void card.offsetWidth;
+    card.classList.add('pop');
   }
 
   function tileEl(i) {
@@ -384,68 +427,182 @@
     const e = state.expedition;
     $('#mileText').textContent = `${Math.min(e, 35)}/35`;
     $('#mileBarFill').style.width = `${Math.min(100, (e / 35) * 100)}%`;
-    const canClaim = MILESTONES.some((m) => e >= m && !state.claimed[m]);
-    if (canClaim) {
-      $('#mileDot').classList.remove('hidden');
-      $('#btnMileProgress').classList.add('bounce');
-      setTimeout(() => $('#btnMileProgress').classList.remove('bounce'), 600);
-    } else {
-      $('#mileDot').classList.add('hidden');
-    }
     updateClaimButton();
+    const badge = $('#btnMileProgress');
+    if (badge.classList.contains('claimable') && !REDUCE) {
+      badge.classList.remove('bounce');
+      void badge.offsetWidth;
+      badge.classList.add('bounce');
+    }
   }
 
   function updateClaimButton() {
-    const btn = $('#btnClaim');
-    const next = MILESTONES.find((m) => state.expedition >= m && !state.claimed[m]);
+    const claimable = MILESTONES.some((m) => state.expedition >= m && !state.claimed[m]) && !state.circuitBroken;
+    $('#mileDot').classList.toggle('hidden', !claimable);
+    const badge = $('#btnMileProgress');
+    badge.classList.toggle('claimable', claimable);
+    badge.classList.toggle('paused', !!state.circuitBroken);
+    const page = $('#stagePage');
+    if (page && !page.classList.contains('hidden')) renderStagePage();
+  }
+
+  function renderStagePage() {
+    const exp = state.expedition;
+    const done = MILESTONES.every((m) => state.claimed[m]);
+    $('#stageLead').textContent = done
+      ? `已探险 ${exp} 次 · 阶段奖励已领完`
+      : `已探险 ${exp} 次 · 余额 ${state.coins}`;
+    $('#stagePause').classList.toggle('hidden', !state.circuitBroken);
+    const rows = MILESTONES.map((m) => {
+      const gain = MILE_REWARDS[m] * state.rewardMult;
+      const claimed = !!state.claimed[m];
+      const reached = exp >= m;
+      let action;
+      if (claimed) action = '<span class="stage-state">已领取</span>';
+      else if (!reached) action = `<span class="stage-state">还差 ${m - exp} 次</span>`;
+      else if (state.circuitBroken) action = '<button type="button" class="stage-claim" disabled>暂停发放</button>';
+      else action = `<button type="button" class="stage-claim" data-mile="${m}">领取</button>`;
+      const cls = claimed ? ' is-claimed' : reached ? ' is-ready' : '';
+      return `<article class="stage-tier${cls}"><span class="tier-chest" aria-hidden="true"></span><div><b>${m} 次阶段奖励</b><span>+${gain}</span></div>${action}</article>`;
+    }).join('');
+    const note = done ? '<p class="stage-done">三个阶段都已领取</p>' : '';
+    $('#stageList').innerHTML = rows + note;
+  }
+
+  let stageOpener = null;
+  function openStagePage(opener) {
+    stageOpener = opener || $('#btnMileProgress');
+    renderStagePage();
+    const page = $('#stagePage');
+    page.classList.remove('hidden');
+    page.setAttribute('aria-hidden', 'false');
+    $('#stageBack').focus();
+  }
+  function closeStagePage() {
+    const page = $('#stagePage');
+    const wasOpen = page && !page.classList.contains('hidden');
+    if (!page) return;
+    page.classList.add('hidden');
+    page.setAttribute('aria-hidden', 'true');
+    if (wasOpen && stageOpener && stageOpener.focus) stageOpener.focus();
+  }
+  function claimMilestone(m) {
     if (state.circuitBroken) {
-      btn.disabled = true;
-      btn.textContent = '奖励发放暂停';
-      btn.classList.add('paused');
+      toast('奖励发放已暂停');
       return;
     }
-    btn.classList.remove('paused');
-    if (next) {
-      btn.disabled = false;
-      btn.textContent = `领取 ${next} 次阶段奖励（+${MILE_REWARDS[next] * state.rewardMult}）`;
-    } else if (state.expedition >= 35 && MILESTONES.every((m) => state.claimed[m])) {
-      btn.disabled = true;
-      btn.textContent = '阶段奖励已领完';
-    } else {
-      btn.disabled = true;
-      const remain = MILESTONES.find((m) => state.expedition < m) || 35;
-      btn.textContent = `再探险 ${remain - state.expedition} 次可领奖`;
-    }
+    if (state.claimed[m] || state.expedition < m) return;
+    state.claimed[m] = true;
+    const gain = MILE_REWARDS[m] * state.rewardMult;
+    setCoins(state.coins + gain, true);
+    toast(`领取 ${m} 次阶段奖励 +${gain}`);
+    updateMileUI();
+    persist();
   }
 
   // ---------- dice ----------
-  function showDice(value) {
+  const PIPS = {
+    1: [[50, 50]],
+    2: [[28, 28], [72, 72]],
+    3: [[28, 28], [50, 50], [72, 72]],
+    4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+    5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+    6: [[28, 22], [72, 22], [28, 50], [72, 50], [28, 78], [72, 78]],
+  };
+  // Rotations that bring each pip face toward the camera. Same order as the face classes.
+  const FACE_ROT = {
+    1: { x: 0, y: 0 },
+    2: { x: 0, y: -90 },
+    3: { x: 0, y: 180 },
+    4: { x: 0, y: 90 },
+    5: { x: -90, y: 0 },
+    6: { x: 90, y: 0 },
+  };
+
+  function buildDice() {
+    const dice = $('#dice3d');
+    dice.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => {
+      const pips = PIPS[n].map(([x, y]) => `<i style="left:${x}%;top:${y}%"></i>`).join('');
+      return `<div class="face f${n}">${pips}</div>`;
+    }).join('');
+  }
+
+  function showDice(value, originEl, fast) {
     return new Promise((resolve) => {
-      const layer = $('#diceLayer');
+      hideRollCard();
+      const phone = $('#phoneStage');
+      const flight = $('#diceFlight');
+      const mover = $('#diceMover');
+      const shadow = $('#diceShadow');
       const dice = $('#dice3d');
-      const map = {
-        1: { rx: 0, ry: 0 },
-        2: { rx: 0, ry: -90 },
-        3: { rx: 0, ry: 180 },
-        4: { rx: 0, ry: 90 },
-        5: { rx: -90, ry: 0 },
-        6: { rx: 90, ry: 0 },
-      };
-      const { rx, ry } = map[value];
-      dice.style.setProperty('--rx', (720 + rx) + 'deg');
-      dice.style.setProperty('--ry', (720 + ry) + 'deg');
-      layer.classList.remove('hidden');
-      // restart animation
-      dice.style.animation = 'none';
-      void dice.offsetWidth;
-      if (REDUCE) {
-        dice.style.animation = 'none';
-        dice.style.transform = `rotateX(${720 + rx}deg) rotateY(${720 + ry}deg)`;
-        setTimeout(() => { layer.classList.add('hidden'); resolve(); }, 200);
+      const phoneBox = phone.getBoundingClientRect();
+      const from = originEl.getBoundingClientRect();
+      const anchor = $('#rollAnchor').getBoundingClientRect();
+      const x0 = from.left + from.width / 2 - phoneBox.left;
+      const y0 = from.top + 2 - phoneBox.top;
+      const x1 = anchor.left - phoneBox.left;
+      const y1 = anchor.top - phoneBox.top;
+      const end = FACE_ROT[value];
+      const turnX = 720 + (Math.random() < 0.5 ? 360 : 0);
+      const turnY = 720 + (Math.random() < 0.5 ? 0 : 360);
+      const turnZ = 360 + (Math.random() < 0.5 ? 360 : 0);
+      const dur = REDUCE ? 0 : (fast ? 520 : 1080);
+      const arc = fast ? 92 : 138;
+
+      function place(p) {
+        let along;
+        let height;
+        if (p < 0.62) {
+          const u = p / 0.62;
+          along = 1 - Math.pow(1 - u, 2);
+          height = Math.sin(u * Math.PI) * arc;
+        } else if (p < 0.82) {
+          const u = (p - 0.62) / 0.2;
+          along = 1;
+          height = Math.sin(u * Math.PI) * (fast ? 16 : 26);
+        } else {
+          const u = (p - 0.82) / 0.18;
+          along = 1;
+          height = Math.sin(u * Math.PI) * (fast ? 6 : 10);
+        }
+        const x = x0 + (x1 - x0) * along;
+        const y = y0 + (y1 - y0) * along;
+        const settle = Math.min(1, p / 0.9);
+        const k = 1 - Math.pow(1 - settle, 3);
+        mover.style.left = x + 'px';
+        mover.style.top = (y - height) + 'px';
+        dice.style.transform = `rotateX(${end.x + (1 - k) * turnX}deg) rotateY(${end.y + (1 - k) * turnY}deg) rotateZ(${(1 - k) * turnZ}deg)`;
+        const lift = Math.min(1, height / (arc || 1));
+        const scale = 1 - 0.42 * lift;
+        shadow.style.left = x + 'px';
+        shadow.style.top = (y + 20) + 'px';
+        shadow.style.opacity = String(0.32 + 0.38 * (1 - lift));
+        shadow.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      }
+
+      place(0);
+      flight.classList.remove('hidden');
+      flight.setAttribute('aria-hidden', 'false');
+      if (dur === 0) {
+        flight.classList.add('hidden');
+        flight.setAttribute('aria-hidden', 'true');
+        showRollCard(value);
+        resolve();
         return;
       }
-      dice.style.animation = '';
-      setTimeout(() => { layer.classList.add('hidden'); resolve(); }, 1100);
+      const t0 = performance.now();
+      function frame(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        place(p);
+        if (p < 1) requestAnimationFrame(frame);
+        else {
+          flight.classList.add('hidden');
+          flight.setAttribute('aria-hidden', 'true');
+          showRollCard(value);
+          resolve();
+        }
+      }
+      requestAnimationFrame(frame);
     });
   }
 
@@ -652,11 +809,11 @@
     await wait(fast ? 30 : 100);
   }
 
-  async function doOneDraw(fast, summary) {
+  async function doOneDraw(fast, summary, originEl) {
     const value = 1 + Math.floor(Math.random() * 6);
     summary.rolls += 1;
     summary.steps += value;
-    if (!fast) await showDice(value);
+    await showDice(value, originEl, fast);
     for (let s = 0; s < value; s++) {
       await jumpTo(state.pos + 1, fast);
     }
@@ -671,10 +828,11 @@
     state.busy = true;
     setDrawEnabled(false);
     const fast = n > 1;
+    const origin = n > 1 ? $('#btnDrawMulti') : $('#btnDraw1');
     const summary = { rolls: 0, steps: 0, coins: 0, chests: 0, collect: 0, events: [], faultPlus: 0 };
     try {
       for (let i = 0; i < n; i++) {
-        await doOneDraw(fast, summary);
+        await doOneDraw(fast, summary, origin);
       }
       if (n > 1) {
         openModal(`
@@ -695,6 +853,7 @@
       }
       persist();
     } finally {
+      $('#diceFlight').classList.add('hidden');
       state.busy = false;
       setDrawEnabled(true);
       updateClaimButton();
@@ -748,7 +907,7 @@
       state.expedition = data.expedition ?? 0;
       state.claimed = data.claimed || {};
       state.pos = data.pos ?? 0;
-      state.multiN = [10,20,50,100,200].includes(data.multiN) ? data.multiN : 10;
+      state.multiN = 10;
       state.rewardMult = data.rewardMult ?? 1;
       if (Array.isArray(data.tiles) && data.tiles.length === 28) {
         state.tiles = data.tiles.map((t, i) => ({
@@ -760,15 +919,6 @@
       }
       return true;
     } catch (_) { return false; }
-  }
-
-  function setMulti(n) {
-    state.multiN = n;
-    const label = $('#multiLabel');
-    if (label) label.textContent = `连抽${n}次`;
-    $$('#multiMenu button').forEach((b) => {
-      b.classList.toggle('is-current', Number(b.dataset.n) === n);
-    });
   }
 
   function resetAll() {
@@ -788,7 +938,9 @@
     cameraFollow();
     setCoins(state.coins, false);
     updateMileUI();
-    setMulti(10);
+    state.multiN = 10;
+    hideRollCard();
+    closeStagePage();
     $('#btnRewardMult').setAttribute('aria-pressed', 'false');
     $('#btnRewardMult').textContent = '×1';
     state.monitor && state.monitor.resetCurves();
@@ -806,7 +958,7 @@
         <h3>未来之旅规则</h3>
         <ul>
           <li><b>探险次数 = 掷骰子次数</b>；开宝箱、问号事件不计入。</li>
-          <li>到达阶段 10 / 20 / 35 次可领取阶段奖励。</li>
+          <li>到达阶段 10 / 20 / 35 次，点棋盘左上角宝箱打开阶段奖励页面领取。</li>
           <li>收集格累计 4 次变绿；金币格获得演示币；问号触发随机事件。</li>
           <li>所有余额均为整数，故障演练开启时，每次开宝箱额外计入 3 次探险。</li>
         </ul>
@@ -816,31 +968,7 @@
     };
 
     $('#btnDraw1').onclick = () => runDraws(1);
-    $('#btnDrawMulti').onclick = () => {
-      $('#multiMenu').classList.add('hidden');
-      runDraws(state.multiN);
-    };
-    const caret = $('#btnMultiCaret');
-    if (caret) {
-      caret.onclick = (e) => {
-        e.stopPropagation();
-        $('#multiMenu').classList.toggle('hidden');
-      };
-    }
-    $('#btnDrawMulti').addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      $('#multiMenu').classList.toggle('hidden');
-    });
-    $$('#multiMenu button').forEach((b) => {
-      b.onclick = () => {
-        setMulti(Number(b.dataset.n));
-        $('#multiMenu').classList.add('hidden');
-        persist();
-      };
-    });
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.multi-wrap')) $('#multiMenu').classList.add('hidden');
-    });
+    $('#btnDrawMulti').onclick = () => runDraws(10);
 
     $('#btnRewardMult').onclick = () => {
       const on = $('#btnRewardMult').getAttribute('aria-pressed') === 'true';
@@ -863,23 +991,17 @@
       if (it) toast(`${it.name}：${it.desc}`);
     };
 
-    $('#btnClaim').onclick = () => {
-      if (state.circuitBroken) { toast('奖励发放已暂停'); return; }
-      const next = MILESTONES.find((m) => state.expedition >= m && !state.claimed[m]);
-      if (!next) return;
-      state.claimed[next] = true;
-      const gain = MILE_REWARDS[next] * state.rewardMult;
-      setCoins(state.coins + gain, true);
-      toast(`领取 ${next} 次阶段奖励 +${gain}`);
-      updateMileUI();
-      persist();
+    $('#stageList').onclick = (e) => {
+      const btn = e.target.closest('[data-mile]');
+      if (!btn || btn.disabled) return;
+      claimMilestone(Number(btn.dataset.mile));
     };
-    const showStages = () => {
-      openModal('<h3>阶段宝箱</h3><p>已探险 ' + state.expedition + ' 次</p>' + MILESTONES.map(m => '<p>' + m + ' 次 · ' + MILE_REWARDS[m]*state.rewardMult + ' Q 币　' + (state.claimed[m] ? '已领取' : state.expedition >= m ? '已达成' : '未达成') + '</p>').join('') + '<div class="modal-actions"><button class="btn" id="stageOk"></button></div>');
-      const claim = $('#btnClaim'); $('#stageOk').textContent = claim.disabled ? (state.circuitBroken ? claim.textContent : '知道了') : claim.textContent; $('#stageOk').onclick = () => { closeModal(); claim.click(); };
-    };
-    $('#btnMilestoneChest').onclick = showStages;
-    $('#btnMileProgress').onclick = showStages;
+    $('#stageBack').onclick = closeStagePage;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('#stagePage').classList.contains('hidden')) closeStagePage();
+    });
+    $('#btnMilestoneChest').onclick = (e) => openStagePage(e.currentTarget);
+    $('#btnMileProgress').onclick = (e) => openStagePage(e.currentTarget);
 
     $('#btnOps').onclick = () => openOps(true);
     $('#opsClose').onclick = () => openOps(false);
@@ -908,8 +1030,9 @@
     if (!ok) initTiles();
     renderItems();
     renderBoard();
+    buildDice();
     setCoins(state.coins, false);
-    setMulti(state.multiN);
+    state.multiN = 10;
     $('#btnRewardMult').setAttribute('aria-pressed', state.rewardMult === 6 ? 'true' : 'false');
     $('#btnRewardMult').textContent = '×' + state.rewardMult;
     updateMileUI();

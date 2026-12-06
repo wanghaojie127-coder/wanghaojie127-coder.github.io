@@ -49,7 +49,7 @@
       </div>
 
       <div class="board-wrap">
-        <button type="button" class="mile-progress" id="btnMileProgress" aria-label="阶段进度">
+        <button type="button" class="mile-progress" id="btnMileProgress" aria-label="阶段奖励">
           <span class="chest-mini sm"></span>
           <span class="nowrap" id="mileText">0/35</span>
           <span class="mile-bar"><i id="mileBarFill"></i></span>
@@ -76,43 +76,35 @@
           <span class="btn-cost"><span class="step-ico sm"></span>×1</span>
         </button>
 
-        <div class="multi-wrap">
-          <div class="multi-menu hidden" id="multiMenu" role="menu">
-            <button type="button" data-n="200">×200</button>
-            <button type="button" data-n="100">×100</button>
-            <button type="button" data-n="50">×50</button>
-            <button type="button" data-n="20">×20</button>
-            <button type="button" data-n="10" class="is-current">×10</button>
-          </div>
-          <div class="multi-btn-row">
-            <button type="button" class="draw-btn multi" id="btnDrawMulti">
-              <span class="btn-main" id="multiLabel">连抽10次</span>
-            </button>
-            <button type="button" class="multi-caret" id="btnMultiCaret" aria-label="选择连抽次数">▾</button>
-          </div>
-        </div>
+        <button type="button" class="draw-btn multi" id="btnDrawMulti">
+          <span class="btn-main">连抽10次</span>
+        </button>
 
         <button type="button" class="mult-btn" id="btnRewardMult" aria-pressed="false" title="奖励倍率">×6</button>
       </div>
 
-      <div class="claim-row">
-        <button type="button" class="claim-btn" id="btnClaim" disabled>领取阶段奖励</button>
+      <div class="stage-page hidden" id="stagePage" aria-hidden="true">
+        <div class="stage-head">
+          <button type="button" class="stage-back" id="stageBack" aria-label="返回">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M15 5L8 12l7 7"/></svg>
+          </button>
+          <h2>阶段奖励</h2>
+        </div>
+        <p class="stage-lead" id="stageLead">已探险 0 次</p>
+        <div class="stage-pause hidden" id="stagePause">奖励发放暂停</div>
+        <div class="stage-list" id="stageList"></div>
+      </div>
+
+      <div class="dice-flight hidden" id="diceFlight" aria-hidden="true">
+        <div class="dice-shadow" id="diceShadow"></div>
+        <div class="dice-mover" id="diceMover">
+          <div class="dice3d" id="dice3d"></div>
+        </div>
       </div>
     </div>
   </main>
 
   <button type="button" class="ops-fab" id="btnOps" aria-label="运营视角">运营</button>
-
-  <div class="dice-layer hidden" id="diceLayer" aria-hidden="true">
-    <div class="dice3d" id="dice3d">
-      <div class="face f1">1</div>
-      <div class="face f2">2</div>
-      <div class="face f3">3</div>
-      <div class="face f4">4</div>
-      <div class="face f5">5</div>
-      <div class="face f6">6</div>
-    </div>
-  </div>
 
   <div class="toast hidden" id="toast" role="status"></div>
   <div class="modal-root" id="modalRoot"></div>
