@@ -200,7 +200,6 @@
     if (sd) animateNumber(sd, state.dogFrag);
     const need = nextMilestoneNeed(state.pulls);
     $('#mileProgress').textContent = `${state.pulls}/${need}`;
-    $('#skipAnim').checked = !!state.skipAnim;
   }
 
   function buildMarquee() {
@@ -538,53 +537,13 @@
   }
 
   function showReveal(prizes) {
-    return new Promise(async (resolve) => {
-      if (state.skipAnim || reduceMotion) {
-        await showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
-        resolve();
-        return;
-      }
-      const layer = document.createElement('div');
-      layer.className = 'reveal-layer';
-      const multi = prizes.length > 1;
-      layer.innerHTML = `<div class="reveal-cards">${prizes.map((p, i) => `
-        <div class="flip-card ${multi ? '' : 'single'} r-${p.rarity}" data-i="${i}">
-          <div class="flip-inner">
-            <div class="flip-face flip-back"></div>
-            <div class="flip-face flip-front">
-              <img src="${asset(p.icon)}" alt="${p.name}" />
-              <span class="qty">×${p.qty}</span>
-            </div>
-          </div>
-        </div>`).join('')}</div>`;
-      document.body.appendChild(layer);
-      const cards = $$('.flip-card', layer);
-      for (let i = 0; i < cards.length; i++) {
-        await wait(multi ? 120 : 80);
-        cards[i].classList.add('show');
-        if (prizes[i].rarity === 'gold') {
-          const flash = document.createElement('div');
-          flash.className = 'gold-flash';
-          document.body.appendChild(flash);
-          await wait(400);
-          flash.remove();
-        }
-      }
-      await wait(500);
-      layer.remove();
-      await showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
-      resolve();
-    });
+    return showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
   }
 
   async function doWish(n) {
     if (busy) return;
     if (state.stones < n) { toast('祈愿石不足，请先兑换'); return; }
     busy = true;
-    const btn = n === 1 ? $('#btnWish1') : $('#btnWish10');
-    btn.classList.add('pressed');
-    await wait(90);
-    btn.classList.remove('pressed');
 
     state.stones -= n;
     const got = [];
@@ -596,10 +555,6 @@
     state.pulls += n;
     save();
     renderBalances();
-
-    if (!(state.skipAnim || reduceMotion)) {
-      await playWishFx();
-    }
     await showReveal(got);
     busy = false;
   }
@@ -642,8 +597,6 @@
       save();
       renderBalances();
       dismissDialog();
-      // simple open animation: brief shake then reward
-      if (!(state.skipAnim || reduceMotion)) await wait(280);
       await showRewardPopup(grantToItems(grant));
     };
   }
@@ -880,7 +833,6 @@
     $('#btnBag').onclick = openBag;
     $('#btnWish1').onclick = () => doWish(1);
     $('#btnWish10').onclick = () => doWish(10);
-    $('#skipAnim').onchange = (e) => { state.skipAnim = e.target.checked; save(); };
     $('#btnReset').onclick = resetAll;
     $('#btnGameBack').onclick = () => { location.href = '../../index.html'; };
     $('#btnOps').onclick = openOps;
