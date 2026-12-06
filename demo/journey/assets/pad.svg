@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 94 102">
+  <defs>
+    <linearGradient id="snow" x1=".8" x2=".2" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#b4c7d9"/><stop offset=".55" stop-color="#cbd9e3"/><stop offset="1" stop-color="#c2cfe1"/>
+    </linearGradient>
+    <linearGradient id="wall">
+      <stop stop-color="#37496d"/><stop offset=".42" stop-color="#304164"/>
+      <stop offset=".53" stop-color="#42567d"/><stop offset=".61" stop-color="#859abd"/>
+      <stop offset="1" stop-color="#758bad"/>
+    </linearGradient>
+    <linearGradient id="foot">
+      <stop stop-color="#18294b"/><stop offset=".48" stop-color="#203153"/>
+      <stop offset=".59" stop-color="#52668b"/><stop offset="1" stop-color="#657b9f"/>
+    </linearGradient>
+    <path id="face" d="M5 29 36 5 Q46 -2 55 4 L88 26 Q96 32 90 39 L59 66 Q51 73 42 68 L7 46 Q-3 40 5 29Z"/>
+    <path id="front" d="M2 35 92 32 92 55 Q93 61 88 65 L59 89 Q51 96 42 91 L7 69 Q2 66 2 60Z"/>
+  </defs>
+  <use href="#front" transform="translate(0 7)" fill="url(#foot)"/>
+  <use href="#front" fill="url(#wall)"/>
+  <use href="#face" transform="translate(0 2)" fill="#acbdd3"/>
+  <use href="#face" fill="url(#snow)" stroke="#dae2ed" stroke-width="1.6"/>
+</svg>

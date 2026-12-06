@@ -1,96 +1,160 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>星途探险 · 演示版</title>
-<meta name="description" content="星途探险演示版。掷骰子跳格子，再打开故障演练看中台怎么熔断。演示规则与虚构数值。演示积分不可提现、不可交易。">
-<meta name="theme-color" content="#070b18">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%237eb6ff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="journey.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>未来之旅 · 演示</title>
+  <meta name="description" content="未来之旅互动演示：掷骰跳格、阶段奖励与运营故障演练。" />
+  <link rel="stylesheet" href="../../shared/monitor/chart.css" />
+  <link rel="stylesheet" href="css/journey.css" />
 </head>
 <body>
-<a class="skip" href="#board">跳到棋盘</a>
-<header class="top">
-  <a class="back" href="../../">返回作品集</a>
-  <div class="balance" id="balance">演示积分 0</div>
-  <button class="reset" type="button" id="reset">重置</button>
-</header>
-<main>
-  <section class="hud">
-    <div class="title-row">
-      <h1>星途探险</h1>
-      <button type="button" class="help" id="help" aria-label="规则说明">?</button>
-      <div class="tickets">步数卡 <b>∞</b></div>
-    </div>
-    <p class="timer">6天 15:47:06</p>
-    <div class="progress-row">
-      <span class="chest-pill" id="chest-pill">0/35</span>
-      <div class="track" aria-hidden="true"><i id="track-fill"></i><s style="left:28.5%"></s><s style="left:57%"></s><s style="left:100%"></s></div>
-    </div>
-    <p class="sub" id="explore-line">探险次数 0 · 阶段奖励 10 / 20 / 35</p>
-    <p class="badge">演示规则与虚构数值</p>
-    <p class="fine">演示积分不可提现、不可交易。倒计时是静态的。</p>
-  </section>
+  <div class="site-chrome" role="banner">
+    <a class="chrome-back" href="../../index.html">← 返回作品集</a>
+    <div class="chrome-title">未来之旅</div>
+    <div class="chrome-tag">演示数据</div>
+    <button type="button" class="chrome-reset" id="btnReset" title="重置演示数据">重置</button>
+  </div>
 
-  <section class="table" id="board-wrap">
-    <div class="board" id="board"></div>
-  </section>
+  <main class="page">
+    <div class="phone" id="phoneStage">
+      <div class="stars" id="stars" aria-hidden="true"></div>
+      <div class="snow" id="snow" aria-hidden="true"></div>
 
-  <p class="log" id="log" aria-live="polite"></p>
-  <div class="dock">
-    <div class="bag">
-      <span id="shard-count">碎片 0</span>
-      <button type="button" id="craft" hidden>用 10 个碎片换星环挂件</button>
-      <span id="buff" hidden>下次积分 ×2</span>
+      <header class="top-bar">
+        <button type="button" class="icon-btn" id="btnGameBack" aria-label="返回">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M15 5L8 12l7 7"/></svg>
+        </button>
+        <div class="coin-bal" id="coinBalWrap">
+          <span class="q-coin" aria-hidden="true"></span>
+          <span class="num" id="coinBal">1280</span>
+        </div>
+        <button type="button" class="icon-btn chest-entry" id="btnMilestoneChest" aria-label="阶段奖励">
+          <span class="chest-mini"></span>
+          <span class="mile-dot hidden" id="mileDot"></span>
+        </button>
+      </header>
+
+      <div class="title-row">
+        <div class="title-left">
+          <h1>未来之旅</h1>
+          <button type="button" class="help-btn" id="btnRules" aria-label="规则">?</button>
+        </div>
+        <div class="countdown"><span class="clock"></span><span>6天 15:47:06</span></div>
+        <div class="step-bal">
+          <span class="step-ico" aria-hidden="true"></span>
+          <span class="num" id="stepBal">∞</span>
+          <button type="button" class="plus" id="btnStepPlus" aria-label="步数卡说明">+</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <button type="button" class="mile-progress" id="btnMileProgress" aria-label="阶段进度">
+          <span class="chest-mini sm"></span>
+          <span class="nowrap" id="mileText">0/35</span>
+          <span class="mile-bar"><i id="mileBarFill"></i></span>
+        </button>
+
+        <div class="board-stage" id="boardStage">
+          <div class="board" id="board"></div>
+          <div class="hero" id="hero">
+            <div class="hero-glow"></div>
+            <picture>
+              <source srcset="assets/gentleman.webp" type="image/webp" />
+              <img src="assets/gentleman.svg" alt="探险角色" draggable="false" />
+            </picture>
+          </div>
+          <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="item-bar" id="itemBar" role="list"></div>
+
+      <div class="action-bar">
+        <button type="button" class="draw-btn single" id="btnDraw1">
+          <span class="btn-main">普通抽取</span>
+          <span class="btn-cost"><span class="step-ico sm"></span>×1</span>
+        </button>
+
+        <div class="multi-wrap">
+          <div class="multi-menu hidden" id="multiMenu" role="menu">
+            <button type="button" data-n="200">×200</button>
+            <button type="button" data-n="100">×100</button>
+            <button type="button" data-n="50">×50</button>
+            <button type="button" data-n="20">×20</button>
+            <button type="button" data-n="10">×10</button>
+          </div>
+          <div class="multi-btn-row">
+            <button type="button" class="draw-btn multi" id="btnDrawMulti">
+              <span class="btn-main" id="multiLabel">连抽100次</span>
+            </button>
+            <button type="button" class="multi-caret" id="btnMultiCaret" aria-label="选择连抽次数">▾</button>
+          </div>
+        </div>
+
+        <button type="button" class="mult-btn" id="btnRewardMult" aria-pressed="false" title="奖励倍率">×6</button>
+      </div>
+
+      <div class="claim-row">
+        <button type="button" class="claim-btn" id="btnClaim" disabled>领取阶段奖励</button>
+      </div>
     </div>
-    <div class="plays">
-      <button type="button" class="play" id="roll">
-        <i id="die" aria-hidden="true">1</i>
-        <span>掷骰子</span>
-      </button>
-      <button type="button" class="play ten" id="roll10">连掷 10 次</button>
+  </main>
+
+  <button type="button" class="ops-fab" id="btnOps" aria-label="运营视角">运营</button>
+
+  <div class="dice-layer hidden" id="diceLayer" aria-hidden="true">
+    <div class="dice3d" id="dice3d">
+      <div class="face f1">1</div>
+      <div class="face f2">2</div>
+      <div class="face f3">3</div>
+      <div class="face f4">4</div>
+      <div class="face f5">5</div>
+      <div class="face f6">6</div>
     </div>
   </div>
 
-  <section class="stages" id="stages" aria-label="阶段奖励"></section>
+  <div class="toast hidden" id="toast" role="status"></div>
+  <div class="modal-root" id="modalRoot"></div>
 
-  <section class="fault-box">
-    <label class="switch">
-      <input type="checkbox" id="fault">
-      <span>故障演练：模拟研发把「开宝箱」也计入探险次数</span>
-    </label>
-    <p class="fine">打开之后，每开一次宝箱，探险次数会多 3。下面的监控按 1 万名虚拟玩家在跑，不是你刚掷的那几下。</p>
-  </section>
+  <aside class="ops-drawer" id="opsDrawer" aria-hidden="true">
+    <div class="ops-head">
+      <h2>运营视角 · 故障演练</h2>
+      <button type="button" class="ops-close" id="opsClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ops-body">
+      <label class="fault-switch">
+        <input type="checkbox" id="faultSwitch" />
+        <span>故障演练：模拟研发把「开宝箱」计入探险次数</span>
+      </label>
 
-  <section class="monitor" id="monitor">
-    <header>
-      <h2>运营后台 · 实时对账</h2>
-      <p class="fine">10,000 名虚拟玩家。现实 1 秒 = 模拟 10 分钟。</p>
-    </header>
-    <div class="legend"><span><i class="dash"></i>预期</span><span><i class="solid"></i>实际</span><b id="clock">模拟 0 分钟</b></div>
-    <svg id="chart" viewBox="0 0 320 168" role="img" aria-label="阶段奖励领取人数"></svg>
-    <div class="recon" id="recon"></div>
-    <div id="alert"></div>
-  </section>
-</main>
+      <div class="ops-panel">
+        <div class="ops-panel-title">实时对账 · 10,000 虚拟玩家</div>
+        <div id="journey-chart"></div>
+        <div class="recon-card" id="reconCard">
+          <div><span>发放总量</span><b id="reconActual">0</b></div>
+          <div><span>预算预期</span><b id="reconExpected">0</b></div>
+          <div><span>差额</span><b id="reconDiff">0</b></div>
+        </div>
+        <div class="alert-status" id="alertStatus">状态：正常监控中</div>
+      </div>
 
-<div class="mask" id="mask" hidden>
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rule-title">
-    <h2 id="rule-title">怎么计数</h2>
-    <p class="key">探险次数 = 掷骰子次数。开宝箱、问号事件不计入探险次数。</p>
-    <ul>
-      <li>积分格：+10 到 50 演示积分</li>
-      <li>碎片格：+1 星图碎片，集满 10 个可以换一件装饰</li>
-      <li>宝箱格：连开 3 个小宝箱，各 +20 到 80 演示积分</li>
-      <li>问号格：前进 2 格、后退 1 格，或下一次积分翻倍</li>
-      <li>满 10 / 20 / 35 次可以领阶段奖励，每档一次</li>
-    </ul>
-    <p>演示积分不可提现、不可交易。</p>
-    <button type="button" id="close-rule">知道了</button>
-  </div>
-</div>
-<script src="engine.js"></script>
-<script src="journey.js"></script>
+      <div class="preset-alert hidden" id="presetAlert">
+        <div class="preset-badge">预置模型输出</div>
+        <p>⚠️ 未来之旅 · 本时间片阶段奖励领取量为预期的 <span id="alertRatio">2.4</span> 倍。疑似原因：「开宝箱」被计入探险次数，与配置口径「不计入开宝箱」不符。已暂停阶段奖励发放，建议核对计数逻辑后恢复。</p>
+      </div>
+
+      <div class="compare-bar" id="compareBar">
+        <div>本次发现用时：模拟 <b id="detectMinutes">—</b> 分钟</div>
+        <div class="muted">无中台时：同类事故 1～2 天后才发现</div>
+      </div>
+
+      <button type="button" class="repair-btn" id="btnRepair" disabled>修复并恢复发放</button>
+    </div>
+  </aside>
+  <div class="ops-mask hidden" id="opsMask"></div>
+
+  <script src="../../shared/monitor/chart.js"></script>
+  <script src="js/journey.js" defer></script>
 </body>
 </html>

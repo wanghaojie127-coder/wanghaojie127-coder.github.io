@@ -1,0 +1,931 @@
+/**
+ * 未来之旅 · 演示逻辑
+ *
+ * 规则摘要：
+ *  - 探险次数 = 掷骰子次数；开宝箱、问号事件不计入
+ *  - 阶段奖励档位：10 / 20 / 35
+ *  - 收集格 0/4，满则变绿；Q 币格给整数金币；问号：前进2 / 后退1 / 下格双倍
+ *  - 故障演练：开宝箱被误计为探险次数（演示为 +3 且红字）
+ */
+(() => {
+  const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MILESTONES = [10, 20, 35];
+  const MILE_REWARDS = { 10: 80, 20: 180, 35: 400 };
+  const STORAGE_KEY = 'journey-demo-v1';
+
+  const ITEMS = [
+    { id: 'gear', name: '引擎零件', desc: '演示道具：可在正式活动中兑换增益。', qty: 1, icon: 'item-gear' },
+    { id: 'token', name: '紫晶代币', desc: '演示道具：活动代币，仅展示数量。', qty: 50, icon: 'item-token' },
+    { id: 'boot', name: '火箭靴', desc: '演示道具：额外前进机会（本页不可用）。', qty: 6, icon: 'item-boot' },
+    { id: 'crystal', name: '冰晶碎片', desc: '演示道具：收集用于兑换外观。', qty: 12, icon: 'item-crystal' },
+  ];
+
+  // Snow-face centers, clockwise from the flag, in the 586 × 500 board plane.
+  // The 28-stop route extends the two long runs by one reference stride each.
+  const RING = [
+    [183,467], [231,498], [280,530], [325,493], [374,525], [421,556], [471,589],
+    [520,622], [476,657], [525,688], [480,723], [433,755], [482,788], [436,823],
+    [391,857], [343,829], [299,860], [250,831], [202,799], [155,766], [107,734],
+    [58,703], [100,669], [52,636], [97,602], [144,568], [95,536], [139,501],
+  ];
+  // 格子类型分布（index 0 = 起点）
+  const TYPE_PATTERN = [
+    'start', 'collect', 'collect', 'coin', 'collect', 'question', 'collect', 'coin',
+    'collect', 'chest', 'collect', 'coin', 'collect', 'question',
+    'collect', 'coin', 'collect', 'collect', 'chest', 'collect', 'question', 'coin',
+    'collect', 'collect', 'coin', 'collect', 'question', 'collect',
+  ];
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  const state = {
+    coins: 1280,
+    expedition: 0,
+    claimed: {},
+    pos: 0,
+    tiles: [],
+    busy: false,
+    multiN: 100,
+    rewardMult: 1,
+    doubleNext: false,
+    fault: false,
+    circuitBroken: false,
+    monitor: null,
+  };
+
+  // ---------- monitor simulation ----------
+  function createMonitor() {
+    const expectedMinutes = [];
+    const expected = [];
+    const actualMinutes = [];
+    const actual = [];
+    let simMinute = 0;
+    let tick = 0;
+    let yellowStreak = 0;
+    let status = 'ok'; // ok | yellow | red
+    let stopped = false;
+    let detectMinutes = null;
+    let timer = null;
+    // Ten-minute slices. Each player has a staggered expedition count.
+    // Count milestone crossings during this slice, then accumulate payouts.
+    const players = 10000;
+    let faultTicks = 0;
+    const alertCopy = $('#presetAlert p').textContent;
+    let typing = null;
+    function crossings(before, after) {
+      let count = 0;
+      for (const m of MILESTONES) if (before < m && after >= m) count++;
+      return count;
+    }
+    function sample() {
+      simMinute += 10;
+      tick += 1;
+      faultTicks = state.fault ? faultTicks + 1 : 0;
+      let budget = 0, issued = 0;
+      for (let id = 0; id < players; id++) {
+        const before = (id + tick) % 100;
+        const normal = crossings(before, before + 1);
+        budget += normal;
+        // Cohorts progressively receive the faulty release. Opening three
+        // boxes incorrectly advances three additional expedition counts.
+        const cohort = Math.floor(id / 100);
+        const affected = state.fault && cohort < (faultTicks <= 2 ? 12 : 47);
+        issued += stopped ? 0 : affected ? crossings(before,before + 4) : normal;
+      }
+      const expVal = expected.at(-1) + budget;
+      const actVal = actual.at(-1) + issued;
+      expectedMinutes.push(simMinute);
+      expected.push(expVal);
+      actualMinutes.push(simMinute);
+      actual.push(actVal);
+      if (expected.length > 180) {
+        for (const series of [expectedMinutes, expected, actualMinutes, actual]) series.shift();
+      }
+      const ratio = issued / budget;
+      const dev = Math.abs(ratio - 1);
+      if (!stopped) {
+        if (dev > 0.5) {
+          status = 'red';
+          yellowStreak = 0;
+          stopped = true;
+          state.circuitBroken = true;
+          detectMinutes = faultTicks * 10;
+          document.body.classList.add('circuit-break');
+          updateClaimButton();
+          const message = alertCopy.replace('2.4', ratio.toFixed(1));
+          const paragraph = $('#presetAlert p');
+          clearInterval(typing);
+          paragraph.textContent = REDUCE ? message : '';
+          if (!REDUCE) {
+            let length = 0;
+            typing = setInterval(() => {
+              length += 4;
+              paragraph.textContent = message.slice(0,length);
+              if (length >= message.length) clearInterval(typing);
+            }, 20);
+          }
+          $('#presetAlert').classList.remove('hidden');
+          $('#btnRepair').disabled = false;
+          $('#detectMinutes').textContent = String(detectMinutes);
+        } else if (dev > 0.3) {
+          yellowStreak += 1;
+          if (yellowStreak >= 2) status = 'yellow';
+        } else {
+          yellowStreak = 0;
+          status = 'ok';
+        }
+      }
+      if ($('#opsDrawer').classList.contains('open')) renderMonitor();
+      updateRecon(expVal, actVal);
+      updateAlertStatus();
+    }
+
+    function renderMonitor() {
+      const el = $('#journey-chart');
+      if (!el || !window.JerryMonitor) return;
+      if (!expected.length) {
+        JerryMonitor.render(el, {
+          expectedMinutes: [0], expected: [0],
+          actualMinutes: [0], actual: [0],
+          stopped: false,
+        });
+        return;
+      }
+      JerryMonitor.render(el, {
+        expectedMinutes: expected.slice(),
+        expected: expected.slice(),
+        actualMinutes: actualMinutes.slice(),
+        actual: actual.slice(),
+        stopped,
+        animate: false,
+      });
+    }
+
+    function updateRecon(expVal, actVal) {
+      $('#reconExpected').textContent = String(expVal);
+      $('#reconActual').textContent = String(actVal);
+      $('#reconDiff').textContent = String(actVal - expVal);
+    }
+
+    function updateAlertStatus() {
+      const el = $('#alertStatus');
+      el.classList.remove('yellow', 'red');
+      if (status === 'red') {
+        el.classList.add('red');
+        el.textContent = '状态：已熔断 · 阶段奖励发放暂停';
+      } else if (status === 'yellow') {
+        el.classList.add('yellow');
+        el.textContent = '状态：黄色预警 · 偏离超过 30%';
+      } else {
+        el.textContent = stopped ? '状态：已恢复监控' : '状态：正常监控中';
+      }
+    }
+
+    function start() {
+      stop();
+      // seed first point
+      if (!expected.length) {
+        expectedMinutes.push(0); expected.push(0);
+        actualMinutes.push(0); actual.push(0);
+        renderMonitor();
+        updateRecon(0, 0);
+      }
+      timer = setInterval(sample, 1000); // 1s = 10 sim minutes
+    }
+
+    function stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    function resetCurves() {
+      stop();
+      expectedMinutes.length = 0;
+      expected.length = 0;
+      actualMinutes.length = 0;
+      actual.length = 0;
+      simMinute = 0; faultTicks = 0; tick = 0; yellowStreak = 0;
+      status = 'ok'; stopped = false; detectMinutes = null;
+      state.circuitBroken = false;
+      document.body.classList.remove('circuit-break');
+      clearInterval(typing);
+      $('#presetAlert').classList.add('hidden');
+      $('#btnRepair').disabled = true;
+      $('#detectMinutes').textContent = '—';
+      updateAlertStatus();
+      start();
+    }
+
+    function repair() {
+      state.fault = false;
+      $('#faultSwitch').checked = false;
+      stopped = false;
+      faultTicks = 0;
+      state.circuitBroken = false;
+      document.body.classList.remove('circuit-break');
+      status = 'ok';
+      yellowStreak = 0;
+      clearInterval(typing);
+      $('#presetAlert').classList.add('hidden');
+      $('#btnRepair').disabled = true;
+      updateClaimButton();
+      updateAlertStatus();
+      // continue sampling; next points return toward expected
+    }
+
+    return { start, stop, resetCurves, repair, renderMonitor, getDetect: () => detectMinutes };
+  }
+
+  // ---------- UI helpers ----------
+  function toast(msg, ms = 1800) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
+  function openModal(html) {
+    const root = $('#modalRoot');
+    root.innerHTML = `<div class="modal">${html}</div>`;
+    root.classList.add('open');
+    root.onclick = (e) => { if (e.target === root) root.querySelector(".modal-actions button")?.click(); };
+  }
+  function closeModal() {
+    $('#modalRoot').classList.remove('open');
+    $('#modalRoot').innerHTML = '';
+  }
+
+  function picture(name, cls = '') {
+    return `<picture class="${cls}"><source srcset="assets/${name}.webp" type="image/webp" /><img src="assets/${name}.png" alt="" draggable="false" /></picture>`;
+  }
+
+  // ---------- board ----------
+  function initTiles() {
+    state.tiles = TYPE_PATTERN.map((type, i) => ({
+      type,
+      progress: type === 'collect' ? 0 : 0,
+      full: false,
+      index: i,
+    }));
+  }
+
+  function renderBoard() {
+    const board = $('#board');
+    $('#boardStage').appendChild($('#hero'));
+    board.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const shadows = document.createElement('div');
+    shadows.className = 'board-shadows';
+    frag.appendChild(shadows);
+    for (const [i,t] of state.tiles.entries()) {
+      const el = document.createElement('div');
+      const [x,y] = RING[i];
+      el.className = 'tile tile-' + t.type + (t.full ? ' collect-full' : '');
+      el.dataset.index = i;
+      el.style.left = x / 5.86 + '%';
+      el.style.top = (y - 400) / 5 + '%';
+      el.style.zIndex = Math.round(y);
+      const shadow = document.createElement('div');
+      shadow.className = 'pad-shadow';
+      shadow.style.left = el.style.left;
+      shadow.style.top = el.style.top;
+      shadows.appendChild(shadow);
+      if (t.type === 'collect') {
+        el.innerHTML = '<i class="stamp">' + ['◇','⬡','△'][i % 3] + '</i><span class="prog">' + t.progress + '/4</span>';
+      } else {
+        el.innerHTML = {coin:'<i class="gold">Q</i>',question:'<i class="stamp event">?</i>',start:'<i class="banner"></i>',chest:'<i class="box"><b></b></i>'}[t.type];
+      }
+      frag.appendChild(el);
+    }
+    board.appendChild(frag);
+    placeHero(false);
+  }
+
+  function tileEl(i) {
+    return $(`.tile[data-index="${i}"]`);
+  }
+
+  function placeHero(animate) {
+    const hero = $('#hero');
+    if (hero.parentElement !== $('#board')) $('#board').appendChild(hero);
+    const tile = tileEl(state.pos);
+    hero.style.transitionDuration = animate && !REDUCE ? hero.style.getPropertyValue('--hop') : '0s';
+    hero.style.left = tile.style.left;
+    hero.style.top = tile.style.top;
+    hero.style.zIndex = Number(tile.style.zIndex) + 1;
+  }
+
+  function cameraFollow() {
+    const [x,y] = RING[state.pos];
+    $('#board').style.translate = (290-x)*.012+'px '+(650-y)*.012+'px';
+  }
+
+  // ---------- stars / snow ----------
+  function initDecor() {
+    const stars = $('#stars');
+    stars.innerHTML = '';
+    for (let i = 0; i < 28; i++) {
+      const s = document.createElement('span');
+      s.className = 'star';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 55 + '%';
+      s.style.animationDelay = (Math.random() * 2.8) + 's';
+      stars.appendChild(s);
+    }
+    const snow = $('#snow');
+    snow.innerHTML = '';
+    if (REDUCE) return;
+    for (let i = 0; i < 18; i++) {
+      const f = document.createElement('span');
+      f.className = 'flake';
+      f.textContent = '❄';
+      f.style.left = Math.random() * 100 + '%';
+      f.style.animationDuration = (6 + Math.random() * 8) + 's';
+      f.style.animationDelay = (-Math.random() * 8) + 's';
+      f.style.fontSize = (7 + Math.random() * 8) + 'px';
+      f.style.opacity = String(0.35 + Math.random() * 0.4);
+      snow.appendChild(f);
+    }
+  }
+
+  function renderItems() {
+    const bar = $('#itemBar');
+    bar.innerHTML = ITEMS.map((it) => `
+      <button type="button" class="item-slot" data-item="${it.id}" role="listitem" aria-label="${it.name}">
+        ${picture(it.icon)}
+        <span class="qty">${it.qty}</span>
+      </button>`).join('');
+  }
+
+  function setCoins(n, animate) {
+    const el = $('#coinBal');
+    cancelAnimationFrame(setCoins.frame);
+    const from = Number(el.textContent);
+    state.coins = Math.max(0, Math.round(n));
+    if (!animate || REDUCE) {
+      el.textContent = String(state.coins);
+      return;
+    }
+    const start = performance.now();
+    const dur = 450;
+    const diff = state.coins - from;
+    function frame(t) {
+      const p = Math.min(1, (t - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = String(Math.round(from + diff * eased));
+      if (p < 1) setCoins.frame = requestAnimationFrame(frame);
+    }
+    setCoins.frame = requestAnimationFrame(frame);
+  }
+
+  function updateMileUI() {
+    const e = state.expedition;
+    $('#mileText').textContent = `${Math.min(e, 35)}/35`;
+    $('#mileBarFill').style.width = `${Math.min(100, (e / 35) * 100)}%`;
+    const canClaim = MILESTONES.some((m) => e >= m && !state.claimed[m]);
+    if (canClaim) {
+      $('#mileDot').classList.remove('hidden');
+      $('#btnMileProgress').classList.add('bounce');
+      setTimeout(() => $('#btnMileProgress').classList.remove('bounce'), 600);
+    } else {
+      $('#mileDot').classList.add('hidden');
+    }
+    updateClaimButton();
+  }
+
+  function updateClaimButton() {
+    const btn = $('#btnClaim');
+    const next = MILESTONES.find((m) => state.expedition >= m && !state.claimed[m]);
+    if (state.circuitBroken) {
+      btn.disabled = true;
+      btn.textContent = '奖励发放暂停';
+      btn.classList.add('paused');
+      return;
+    }
+    btn.classList.remove('paused');
+    if (next) {
+      btn.disabled = false;
+      btn.textContent = `领取 ${next} 次阶段奖励（+${MILE_REWARDS[next] * state.rewardMult}）`;
+    } else if (state.expedition >= 35 && MILESTONES.every((m) => state.claimed[m])) {
+      btn.disabled = true;
+      btn.textContent = '阶段奖励已领完';
+    } else {
+      btn.disabled = true;
+      const remain = MILESTONES.find((m) => state.expedition < m) || 35;
+      btn.textContent = `再探险 ${remain - state.expedition} 次可领奖`;
+    }
+  }
+
+  // ---------- dice ----------
+  function showDice(value) {
+    return new Promise((resolve) => {
+      const layer = $('#diceLayer');
+      const dice = $('#dice3d');
+      const map = {
+        1: { rx: 0, ry: 0 },
+        2: { rx: 0, ry: -90 },
+        3: { rx: 0, ry: 180 },
+        4: { rx: 0, ry: 90 },
+        5: { rx: -90, ry: 0 },
+        6: { rx: 90, ry: 0 },
+      };
+      const { rx, ry } = map[value];
+      dice.style.setProperty('--rx', (720 + rx) + 'deg');
+      dice.style.setProperty('--ry', (720 + ry) + 'deg');
+      layer.classList.remove('hidden');
+      // restart animation
+      dice.style.animation = 'none';
+      void dice.offsetWidth;
+      if (REDUCE) {
+        dice.style.animation = 'none';
+        dice.style.transform = `rotateX(${720 + rx}deg) rotateY(${720 + ry}deg)`;
+        setTimeout(() => { layer.classList.add('hidden'); resolve(); }, 200);
+        return;
+      }
+      dice.style.animation = '';
+      setTimeout(() => { layer.classList.add('hidden'); resolve(); }, 1100);
+    });
+  }
+
+  function sparksAtTile(i) {
+    if (REDUCE) return;
+    const el = tileEl(i);
+    const fx = $('#fxLayer');
+    if (!el || !fx) return;
+    const stage = $('#boardStage').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2 - stage.left;
+    const cy = r.top + r.height / 2 - stage.top;
+    for (let k = 0; k < 8; k++) {
+      const s = document.createElement('span');
+      s.className = 'spark';
+      const ang = (Math.PI * 2 * k) / 8;
+      s.style.left = cx + 'px';
+      s.style.top = cy + 'px';
+      s.style.setProperty('--dx', Math.cos(ang) * (16 + Math.random() * 18) + 'px');
+      s.style.setProperty('--dy', Math.sin(ang) * (12 + Math.random() * 16) + 'px');
+      fx.appendChild(s);
+      setTimeout(() => s.remove(), 520);
+    }
+  }
+
+  function wait(ms) {
+    return new Promise((r) => setTimeout(r, REDUCE ? Math.min(ms, 40) : ms));
+  }
+
+  async function jumpTo(nextIndex, fast) {
+    const hero = $('#hero');
+    state.pos = ((nextIndex % 28) + 28) % 28;
+    hero.style.setProperty('--hop', fast ? '150ms' : '300ms');
+    if (!REDUCE) {
+      hero.classList.add('jumping');
+      // arc: temporary mid lift via CSS filter trick — use translateY in keyframes on img
+    }
+    placeHero(true);
+    cameraFollow();
+    await wait(fast ? 150 : 300);
+    const tel = tileEl(state.pos);
+    if (tel) {
+      tel.classList.remove('press');
+      void tel.offsetWidth;
+      tel.classList.add('press');
+    }
+    sparksAtTile(state.pos);
+    hero.classList.remove('jumping');
+    if (!fast) await wait(80);
+  }
+
+  function flyCoinToBalance(fromIndex) {
+    if (REDUCE) return Promise.resolve();
+    return new Promise((resolve) => {
+      const el = tileEl(fromIndex);
+      const bal = $('#coinBalWrap');
+      const fx = $('#fxLayer');
+      if (!el || !bal || !fx) { resolve(); return; }
+      const stage = $('#boardStage').getBoundingClientRect();
+      const a = el.getBoundingClientRect();
+      const b = bal.getBoundingClientRect();
+      const x0 = a.left + a.width / 2 - stage.left;
+      const y0 = a.top + a.height / 3 - stage.top;
+      const x1 = b.left + b.width / 2 - stage.left;
+      const y1 = b.top + b.height / 2 - stage.top;
+      const coin = document.createElement('div');
+      coin.className = 'fly-coin';
+      fx.appendChild(coin);
+      const t0 = performance.now();
+      const dur = 550;
+      function frame(t) {
+        const p = Math.min(1, (t - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 2);
+        const cx = x0 + (x1 - x0) * e;
+        const cy = y0 + (y1 - y0) * e - 240 * e * (1 - e);
+        coin.style.left = cx + 'px';
+        coin.style.top = cy + 'px';
+        if (p < 1) requestAnimationFrame(frame);
+        else { coin.remove(); resolve(); }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  async function resolveTile(fast, summary) {
+    const tile = state.tiles[state.pos];
+    const mult = state.rewardMult * (state.doubleNext ? 2 : 1);
+    state.doubleNext = false;
+
+    if (tile.type === 'collect') {
+      if (!tile.full) {
+        tile.progress = Math.min(4, tile.progress + 1);
+        const tel = tileEl(state.pos);
+        const prog = tel && tel.querySelector('.prog');
+        if (prog) {
+          prog.textContent = `${tile.progress}/4`;
+          prog.classList.remove('jump');
+          void prog.offsetWidth;
+          prog.classList.add('jump');
+        }
+        if (tile.progress >= 4) {
+          tile.full = true;
+          // swap art to green collect
+          if (tel) {
+            tel.classList.add('collect-full');
+            const halo = document.createElement('span');
+            halo.className = 'halo';
+            tel.appendChild(halo);
+            setTimeout(() => halo.remove(), 800);
+          }
+          const gain = 20 * mult;
+          summary.collect += gain;
+          setCoins(state.coins + gain, true);
+        }
+      }
+      await wait(fast ? 40 : 180);
+      return;
+    }
+
+    if (tile.type === 'coin') {
+      const gain = (15 + Math.floor(Math.random() * 10)) * mult;
+      summary.coins += gain;
+      await flyCoinToBalance(state.pos);
+      setCoins(state.coins + gain, true);
+      await wait(fast ? 40 : 120);
+      return;
+    }
+
+    if (tile.type === 'question') {
+      const roll = Math.floor(Math.random() * 3);
+      if (roll === 0) {
+        if (!fast) toast('问号事件：前进 2 格');
+        summary.events.push('前进2');
+        for (let k = 0; k < 2; k++) await jumpTo(state.pos + 1, fast);
+        await resolveTile(fast, summary);
+      } else if (roll === 1) {
+        if (!fast) toast('问号事件：后退 1 格');
+        summary.events.push('后退1');
+        await jumpTo(state.pos - 1, fast);
+        await resolveTile(fast, summary);
+      } else {
+        if (!fast) toast('问号事件：下一格奖励双倍');
+        summary.events.push('双倍');
+        state.doubleNext = true;
+      }
+      await wait(fast ? 40 : 120);
+      return;
+    }
+
+    if (tile.type === 'chest') {
+      await openChest(fast, summary, mult);
+      return;
+    }
+  }
+
+  async function openChest(fast, summary, mult) {
+    const tel = tileEl(state.pos);
+    if (tel && !REDUCE) {
+      tel.animate(
+        [{ transform: 'rotate(0)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }],
+        { duration: fast ? 120 : 420, iterations: fast ? 1 : 2 }
+      );
+    }
+    await wait(fast ? 60 : 350);
+
+    tel.classList.add("opened");
+    // fault: chest counted as expedition
+    if (state.fault) {
+      state.expedition += 3;
+      summary.faultPlus += 3;
+      updateMileUI();
+      {
+        const fx = $('#fxLayer');
+        const stage = $('#boardStage').getBoundingClientRect();
+        const r = tel.getBoundingClientRect();
+        const tag = document.createElement('div');
+        tag.className = 'fault-plus';
+        tag.textContent = '+3 探险';
+        tag.style.left = (r.left + r.width / 2 - stage.left - 20) + 'px';
+        tag.style.top = (r.top - stage.top) + 'px';
+        fx.appendChild(tag);
+        setTimeout(() => tag.remove(), 850);
+      }
+    }
+
+    const gain = 40 * mult;
+    summary.chests += gain;
+
+    if (!fast) {
+      openModal(`
+        <h3>宝箱开启</h3>
+        <div class="mini-chests"><div class="mini-chest"></div><div class="mini-chest"></div><div class="mini-chest"></div></div>
+        <p>连续开出 3 个小宝箱，获得演示币 <b>${gain}</b></p>
+        <div class="modal-actions"><button type="button" class="btn" id="chestOk">收下</button></div>
+      `);
+      await new Promise((res) => {
+        $('#chestOk').onclick = () => { closeModal(); res(); };
+        if (REDUCE) { closeModal(); res(); }
+      });
+    }
+    await flyCoinToBalance(state.pos);
+    tel.classList.remove("opened");
+    setCoins(state.coins + gain, true);
+    await wait(fast ? 30 : 100);
+  }
+
+  async function doOneDraw(fast, summary) {
+    const value = 1 + Math.floor(Math.random() * 6);
+    summary.rolls += 1;
+    summary.steps += value;
+    if (!fast) await showDice(value);
+    for (let s = 0; s < value; s++) {
+      await jumpTo(state.pos + 1, fast);
+    }
+    // expedition = dice rolls
+    state.expedition += 1;
+    updateMileUI();
+    await resolveTile(fast, summary);
+  }
+
+  async function runDraws(n) {
+    if (state.busy) return;
+    state.busy = true;
+    setDrawEnabled(false);
+    const fast = n > 1;
+    const summary = { rolls: 0, steps: 0, coins: 0, chests: 0, collect: 0, events: [], faultPlus: 0 };
+    try {
+      for (let i = 0; i < n; i++) {
+        await doOneDraw(fast, summary);
+      }
+      if (n > 1) {
+        openModal(`
+          <h3>本次收获</h3>
+          <div class="summary-list">
+            <div><span>掷骰次数</span><b>${summary.rolls}</b></div>
+            <div><span>前进格数</span><b>${summary.steps}</b></div>
+            <div><span>金币格</span><b>+${summary.coins}</b></div>
+            <div><span>宝箱</span><b>+${summary.chests}</b></div>
+            <div><span>收集完成</span><b>+${summary.collect}</b></div>
+            ${summary.faultPlus ? `<div style="color:#E5483A"><span>故障误计探险</span><b>+${summary.faultPlus}</b></div>` : ''}
+          </div>
+          <div class="modal-actions"><button type="button" class="btn" id="sumOk">好的</button></div>
+        `);
+        await new Promise((res) => {
+          $('#sumOk').onclick = () => { closeModal(); res(); };
+        });
+      }
+      persist();
+    } finally {
+      state.busy = false;
+      setDrawEnabled(true);
+      updateClaimButton();
+    }
+  }
+
+  function setDrawEnabled(on) {
+    $('#btnReset').disabled = !on;
+    $('#btnDraw1').disabled = !on;
+    $('#btnDrawMulti').disabled = !on;
+  }
+
+  // ---------- ops drawer ----------
+  function openOps(open) {
+    const drawer = $('#opsDrawer');
+    const mask = $('#opsMask');
+    if (open) {
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      mask.classList.remove('hidden');
+      state.monitor && state.monitor.renderMonitor();
+    } else {
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+      mask.classList.add('hidden');
+    }
+  }
+
+  // ---------- persist ----------
+  function persist() {
+    const data = {
+      coins: state.coins,
+      expedition: state.expedition,
+      claimed: state.claimed,
+      pos: state.pos,
+      tiles: state.tiles.map((t) => ({ type: t.type, progress: t.progress, full: t.full })),
+      multiN: state.multiN,
+      rewardMult: state.rewardMult,
+      doubleNext: state.doubleNext,
+    };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  function restore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      state.doubleNext = !!data.doubleNext;
+      state.coins = Math.round(data.coins ?? 1280);
+      state.expedition = data.expedition ?? 0;
+      state.claimed = data.claimed || {};
+      state.pos = data.pos ?? 0;
+      state.multiN = [10,20,50,100,200].includes(data.multiN) ? data.multiN : 100;
+      state.rewardMult = data.rewardMult ?? 1;
+      if (Array.isArray(data.tiles) && data.tiles.length === 28) {
+        state.tiles = data.tiles.map((t, i) => ({
+          type: TYPE_PATTERN[i],
+          progress: t.progress || 0,
+          full: !!t.full,
+          index: i,
+        }));
+      }
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function resetAll() {
+    localStorage.removeItem(STORAGE_KEY);
+    state.coins = 1280;
+    state.expedition = 0;
+    state.claimed = {};
+    state.pos = 0;
+    state.multiN = 100;
+    state.rewardMult = 1;
+    state.doubleNext = false;
+    state.fault = false;
+    state.circuitBroken = false;
+    document.body.classList.remove('circuit-break');
+    $('#faultSwitch').checked = false;
+    initTiles();
+    renderBoard();
+    cameraFollow();
+    setCoins(state.coins, false);
+    updateMileUI();
+    $('#multiLabel').textContent = '连抽100次';
+    $('#btnRewardMult').setAttribute('aria-pressed', 'false');
+    $('#btnRewardMult').textContent = '×1';
+    state.monitor && state.monitor.resetCurves();
+    updateClaimButton();
+    toast('已重置演示数据');
+  }
+
+  // ---------- wire ----------
+  function bind() {
+    $('#btnReset').onclick = resetAll;
+    $('#btnGameBack').onclick = () => { location.href = '../../index.html'; };
+    $('#btnStepPlus').onclick = () => toast('演示版步数卡无限，不扣减');
+    $('#btnRules').onclick = () => {
+      openModal(`
+        <h3>未来之旅规则</h3>
+        <ul>
+          <li><b>探险次数 = 掷骰子次数</b>；开宝箱、问号事件不计入。</li>
+          <li>到达阶段 10 / 20 / 35 次可领取阶段奖励。</li>
+          <li>收集格累计 4 次变绿；金币格获得演示币；问号触发随机事件。</li>
+          <li>所有余额均为整数，故障演练开启时，每次开宝箱额外计入 3 次探险。</li>
+        </ul>
+        <div class="modal-actions"><button type="button" class="btn" id="rulesOk">知道了</button></div>
+      `);
+      $('#rulesOk').onclick = closeModal;
+    };
+
+    $('#btnDraw1').onclick = () => runDraws(1);
+    $('#btnDrawMulti').onclick = () => {
+      $('#multiMenu').classList.add('hidden');
+      runDraws(state.multiN);
+    };
+    const caret = $('#btnMultiCaret');
+    if (caret) {
+      caret.onclick = (e) => {
+        e.stopPropagation();
+        $('#multiMenu').classList.toggle('hidden');
+      };
+    }
+    $('#btnDrawMulti').addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      $('#multiMenu').classList.toggle('hidden');
+    });
+    $$('#multiMenu button').forEach((b) => {
+      b.onclick = () => {
+        state.multiN = Number(b.dataset.n);
+        $('#multiLabel').textContent = `连抽${state.multiN}次`;
+        $('#multiMenu').classList.add('hidden');
+        persist();
+      };
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.multi-wrap')) $('#multiMenu').classList.add('hidden');
+    });
+
+    $('#btnRewardMult').onclick = () => {
+      const on = $('#btnRewardMult').getAttribute('aria-pressed') === 'true';
+      if (on) {
+        state.rewardMult = 1;
+        $('#btnRewardMult').setAttribute('aria-pressed', 'false');
+      } else {
+        state.rewardMult = 6;
+        $('#btnRewardMult').setAttribute('aria-pressed', 'true');
+      }
+      $('#btnRewardMult').textContent = '×' + state.rewardMult;
+      updateClaimButton();
+      persist();
+    };
+
+    $('#itemBar').onclick = (e) => {
+      const btn = e.target.closest('[data-item]');
+      if (!btn) return;
+      const it = ITEMS.find((x) => x.id === btn.dataset.item);
+      if (it) toast(`${it.name}：${it.desc}`);
+    };
+
+    $('#btnClaim').onclick = () => {
+      if (state.circuitBroken) { toast('奖励发放已暂停'); return; }
+      const next = MILESTONES.find((m) => state.expedition >= m && !state.claimed[m]);
+      if (!next) return;
+      state.claimed[next] = true;
+      const gain = MILE_REWARDS[next] * state.rewardMult;
+      setCoins(state.coins + gain, true);
+      toast(`领取 ${next} 次阶段奖励 +${gain}`);
+      updateMileUI();
+      persist();
+    };
+    const showStages = () => {
+      openModal('<h3>阶段宝箱</h3><p>已探险 ' + state.expedition + ' 次</p>' + MILESTONES.map(m => '<p>' + m + ' 次 · ' + MILE_REWARDS[m]*state.rewardMult + ' Q 币　' + (state.claimed[m] ? '已领取' : state.expedition >= m ? '已达成' : '未达成') + '</p>').join('') + '<div class="modal-actions"><button class="btn" id="stageOk"></button></div>');
+      const claim = $('#btnClaim'); $('#stageOk').textContent = claim.disabled ? (state.circuitBroken ? claim.textContent : '知道了') : claim.textContent; $('#stageOk').onclick = () => { closeModal(); claim.click(); };
+    };
+    $('#btnMilestoneChest').onclick = showStages;
+    $('#btnMileProgress').onclick = showStages;
+
+    $('#btnOps').onclick = () => openOps(true);
+    $('#opsClose').onclick = () => openOps(false);
+    $('#opsMask').onclick = () => openOps(false);
+
+    $('#faultSwitch').onchange = (e) => {
+      state.fault = !!e.target.checked;
+      if (state.fault) {
+        e.target.setAttribute('checked', '');
+        toast('故障已开启：开宝箱将误计探险次数', 2200);
+      } else {
+        e.target.removeAttribute('checked');
+      }
+    };
+    $('#btnRepair').onclick = () => {
+      state.monitor && state.monitor.repair();
+      toast('已修复计数逻辑，恢复发放');
+      updateClaimButton();
+    };
+  }
+
+  function boot() {
+    initDecor();
+    initTiles();
+    const ok = restore();
+    if (!ok) initTiles();
+    renderItems();
+    renderBoard();
+    setCoins(state.coins, false);
+    $('#multiLabel').textContent = `连抽${state.multiN}次`;
+    $('#btnRewardMult').setAttribute('aria-pressed', state.rewardMult === 6 ? 'true' : 'false');
+    $('#btnRewardMult').textContent = '×' + state.rewardMult;
+    updateMileUI();
+    bind();
+    // place hero after layout
+    requestAnimationFrame(() => { placeHero(false); cameraFollow(); });
+    window.addEventListener('resize', () => placeHero(false));
+
+    state.monitor = createMonitor();
+    state.monitor.start();
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('fault') === '1') {
+      state.fault = true;
+      const sw = $('#faultSwitch');
+      sw.checked = true;
+      sw.setAttribute('checked', '');
+    }
+    if (params.get('ops') === '1') {
+      openOps(true);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
