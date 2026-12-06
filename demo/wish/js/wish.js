@@ -20,7 +20,7 @@
 
   const STORAGE_KEY = 'haojie-wish-demo-v1';
   const STONE_RATE = 1000; // 1 祈愿石 = 1000 演示积分
-  const DAILY_CAP = 25;
+  const REDEEM_BATCH = 99; // one order in the stepper; not a daily cap
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /** @type {Array<{id:string,name:string,qty:number,p:number,rarity:'blue'|'purple'|'gold',icon:string,kind:string,unit:number}>} */
@@ -107,7 +107,6 @@
       weekcard: 0,
       pulls: 0,
       claimed: {}, // need -> true
-      dailyRedeemed: 0,
       skipAnim: false,
     };
   }
@@ -140,7 +139,9 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
-      return { ...defaultState(), ...JSON.parse(raw) };
+      const data = { ...defaultState(), ...JSON.parse(raw) };
+      delete data.dailyRedeemed;
+      return data;
     } catch { return null; }
   }
   function save() {
@@ -299,8 +300,7 @@
         </div>
         <div class="meta-lines">
           <div>需消耗 <b id="rqCost">1000</b> 演示积分</div>
-          <div>我的演示积分 <b id="rqHave">${state.points}</b></div>
-          <div>今日已兑 <b id="rqDaily">${state.dailyRedeemed}</b> / ${DAILY_CAP}</div>
+          <div>我的演示积分 <b id="rqHave">∞</b></div>
         </div>
         <button type="button" class="btn-primary" id="rqGo">立即兑换</button>
       </div>
@@ -308,40 +308,19 @@
     const sync = () => {
       $('#rqVal').textContent = String(redeemQty);
       $('#rqCost').textContent = String(redeemQty * STONE_RATE);
-      $('#rqHave').textContent = String(state.points);
-      $('#rqDaily').textContent = String(state.dailyRedeemed);
+      $('#rqHave').textContent = '∞';
     };
     $('#rqMinus').onclick = () => { redeemQty = Math.max(1, redeemQty - 1); sync(); };
     $('#rqPlus').onclick = () => {
-      if (state.dailyRedeemed + redeemQty >= DAILY_CAP) {
-        toast('每日最多可兑换 25 个祈愿石');
-        return;
-      }
-      redeemQty = Math.min(DAILY_CAP - state.dailyRedeemed, redeemQty + 1);
-      if (redeemQty < 1) redeemQty = 1;
+      redeemQty += 1;
       sync();
     };
     $('#rqMax').onclick = () => {
-      const left = DAILY_CAP - state.dailyRedeemed;
-      if (left <= 0) { toast('每日最多可兑换 25 个祈愿石'); return; }
-      const byPoints = Math.floor(state.points / STONE_RATE);
-      redeemQty = Math.max(1, Math.min(left, byPoints || 1));
+      redeemQty = Math.max(redeemQty, REDEEM_BATCH);
       sync();
     };
     $('#rqGo').onclick = () => {
-      if (state.dailyRedeemed >= DAILY_CAP) {
-        toast('每日最多可兑换 25 个祈愿石');
-        return;
-      }
-      if (state.dailyRedeemed + redeemQty > DAILY_CAP) {
-        toast('每日最多可兑换 25 个祈愿石');
-        return;
-      }
-      const cost = redeemQty * STONE_RATE;
-      if (state.points < cost) { toast('演示积分不足'); return; }
-      state.points -= cost;
       state.stones += redeemQty;
-      state.dailyRedeemed += redeemQty;
       save();
       renderBalances();
       dismissDialog();
@@ -401,7 +380,7 @@
         <div class="dialog-banner">玩法说明</div>
         <button type="button" class="dialog-x" data-close>×</button>
         <div class="playbook-body">
-          <p>消耗祈愿石进行祈愿。1 祈愿石 = 单抽，10 祈愿石 = 十连。祈愿石可由演示积分兑换（1 石 = 1000 演示积分，每日最多兑 25 个）。</p>
+          <p>消耗祈愿石进行祈愿。1 祈愿石 = 单抽，10 祈愿石 = 十连。祈愿石可由演示积分兑换（1 石 = 1000 演示积分）。演示积分无限，不会因积分不足而无法兑换或祈愿。</p>
           <p>累计祈愿次数可领取阶梯奖励；宝箱碎片 / 战犬碎片可在兑换商城开启宝箱。</p>
           <p><b>概率公示</b>（合计 100%；本演示无保底）：</p>
           <table>
@@ -415,7 +394,7 @@
 
   function openBag() {
     const items = [
-      { name: '演示积分', kind: 'points', count: state.points },
+      { name: '演示积分', kind: 'points', count: '∞' },
       { name: '祈愿石', kind: 'stones', count: state.stones },
       { name: '宝箱碎片', kind: 'chestFrag', count: state.chestFrag },
       { name: '战犬碎片', kind: 'dogFrag', count: state.dogFrag },
@@ -431,7 +410,7 @@
             <div class="bag-item">
               <img src="${asset(iconForKind(it.kind))}" alt="" />
               <div class="n">${it.name}</div>
-              <div class="c">×${it.count}</div>
+              <div class="c">${it.kind === 'points' ? it.count : '×' + it.count}</div>
             </div>`).join('')}
         </div>
       </div>
