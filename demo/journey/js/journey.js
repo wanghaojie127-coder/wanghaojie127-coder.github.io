@@ -46,7 +46,7 @@
     pos: 0,
     tiles: [],
     busy: false,
-    multiN: 100,
+    multiN: 10,
     rewardMult: 1,
     doubleNext: false,
     fault: false,
@@ -748,7 +748,7 @@
       state.expedition = data.expedition ?? 0;
       state.claimed = data.claimed || {};
       state.pos = data.pos ?? 0;
-      state.multiN = [10,20,50,100,200].includes(data.multiN) ? data.multiN : 100;
+      state.multiN = [10,20,50,100,200].includes(data.multiN) ? data.multiN : 10;
       state.rewardMult = data.rewardMult ?? 1;
       if (Array.isArray(data.tiles) && data.tiles.length === 28) {
         state.tiles = data.tiles.map((t, i) => ({
@@ -762,13 +762,21 @@
     } catch (_) { return false; }
   }
 
+  function setMulti(n) {
+    state.multiN = n;
+    const label = $('#multiLabel');
+    if (label) label.textContent = `连抽${n}次`;
+    $$('#multiMenu button').forEach((b) => {
+      b.classList.toggle('is-current', Number(b.dataset.n) === n);
+    });
+  }
+
   function resetAll() {
     localStorage.removeItem(STORAGE_KEY);
     state.coins = 1280;
     state.expedition = 0;
     state.claimed = {};
     state.pos = 0;
-    state.multiN = 100;
     state.rewardMult = 1;
     state.doubleNext = false;
     state.fault = false;
@@ -780,7 +788,7 @@
     cameraFollow();
     setCoins(state.coins, false);
     updateMileUI();
-    $('#multiLabel').textContent = '连抽100次';
+    setMulti(10);
     $('#btnRewardMult').setAttribute('aria-pressed', 'false');
     $('#btnRewardMult').textContent = '×1';
     state.monitor && state.monitor.resetCurves();
@@ -825,8 +833,7 @@
     });
     $$('#multiMenu button').forEach((b) => {
       b.onclick = () => {
-        state.multiN = Number(b.dataset.n);
-        $('#multiLabel').textContent = `连抽${state.multiN}次`;
+        setMulti(Number(b.dataset.n));
         $('#multiMenu').classList.add('hidden');
         persist();
       };
@@ -902,7 +909,7 @@
     renderItems();
     renderBoard();
     setCoins(state.coins, false);
-    $('#multiLabel').textContent = `连抽${state.multiN}次`;
+    setMulti(state.multiN);
     $('#btnRewardMult').setAttribute('aria-pressed', state.rewardMult === 6 ? 'true' : 'false');
     $('#btnRewardMult').textContent = '×' + state.rewardMult;
     updateMileUI();

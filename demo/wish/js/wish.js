@@ -200,7 +200,6 @@
     if (sd) animateNumber(sd, state.dogFrag);
     const need = nextMilestoneNeed(state.pulls);
     $('#mileProgress').textContent = `${state.pulls}/${need}`;
-    $('#skipAnim').checked = !!state.skipAnim;
   }
 
   function buildMarquee() {
@@ -538,53 +537,13 @@
   }
 
   function showReveal(prizes) {
-    return new Promise(async (resolve) => {
-      if (state.skipAnim || reduceMotion) {
-        await showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
-        resolve();
-        return;
-      }
-      const layer = document.createElement('div');
-      layer.className = 'reveal-layer';
-      const multi = prizes.length > 1;
-      layer.innerHTML = `<div class="reveal-cards">${prizes.map((p, i) => `
-        <div class="flip-card ${multi ? '' : 'single'} r-${p.rarity}" data-i="${i}">
-          <div class="flip-inner">
-            <div class="flip-face flip-back"></div>
-            <div class="flip-face flip-front">
-              <img src="${asset(p.icon)}" alt="${p.name}" />
-              <span class="qty">×${p.qty}</span>
-            </div>
-          </div>
-        </div>`).join('')}</div>`;
-      document.body.appendChild(layer);
-      const cards = $$('.flip-card', layer);
-      for (let i = 0; i < cards.length; i++) {
-        await wait(multi ? 120 : 80);
-        cards[i].classList.add('show');
-        if (prizes[i].rarity === 'gold') {
-          const flash = document.createElement('div');
-          flash.className = 'gold-flash';
-          document.body.appendChild(flash);
-          await wait(400);
-          flash.remove();
-        }
-      }
-      await wait(500);
-      layer.remove();
-      await showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
-      resolve();
-    });
+    return showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
   }
 
   async function doWish(n) {
     if (busy) return;
     if (state.stones < n) { toast('祈愿石不足，请先兑换'); return; }
     busy = true;
-    const btn = n === 1 ? $('#btnWish1') : $('#btnWish10');
-    btn.classList.add('pressed');
-    await wait(90);
-    btn.classList.remove('pressed');
 
     state.stones -= n;
     const got = [];
@@ -596,10 +555,6 @@
     state.pulls += n;
     save();
     renderBalances();
-
-    if (!(state.skipAnim || reduceMotion)) {
-      await playWishFx();
-    }
     await showReveal(got);
     busy = false;
   }
@@ -642,8 +597,6 @@
       save();
       renderBalances();
       dismissDialog();
-      // simple open animation: brief shake then reward
-      if (!(state.skipAnim || reduceMotion)) await wait(280);
       await showRewardPopup(grantToItems(grant));
     };
   }
@@ -717,49 +670,22 @@
     };
   }
 
-  function renderOps() {
-    const body = $('#opsBody');
+  function renderOpsSummary() {
+    const el = $('#opsSummary');
+    if (!el) return;
     const c = computeOps();
-    const probRows = PRIZES.map((p) => `
-      <div class="ops-row">
-        <label>${p.name}×${p.qty} 概率%</label>
-        <input type="number" step="0.1" min="0" data-prob="${p.id}" value="${ops.probs[p.id]}" />
-      </div>
-      <div class="ops-row">
-        <label>${p.name} 单价</label>
-        <input type="number" step="1" min="0" data-unit="${p.id}" value="${ops.units[p.id]}" />
-      </div>`).join('');
-
-    body.innerHTML = `
-      <div class="ops-section">
-        <h3>可编辑参数</h3>
-        ${probRows}
-        <div class="ops-row"><label>祈愿石成本（演示积分）</label><input type="number" id="opsStoneCost" value="${ops.stoneCost}" /></div>
-        <div class="ops-row"><label>DAU</label><input type="number" id="opsDau" value="${ops.dau}" /></div>
-        <div class="ops-row"><label>参与率</label><input type="number" step="0.01" id="opsPart" value="${ops.participate}" /></div>
-        <div class="ops-row"><label>人均抽数</label><input type="number" step="0.1" id="opsPpu" value="${ops.pullsPerUser}" /></div>
-        <div class="ops-row"><label>日发放上限</label><input type="number" id="opsGrantCap" value="${ops.dailyGrantCap}" /></div>
-        <div class="ops-row"><label>单号日盈利上限</label><input type="number" id="opsAccCap" value="${ops.accountProfitCap}" /></div>
-      </div>
+    const fmtInt = (n) => Math.round(n).toLocaleString('zh-CN');
+    el.innerHTML = `
       <div class="ops-section">
         <h3>实时输出</h3>
         <div class="ops-kpi">
-          <div class="k"><span>单抽期望成本</span><b>${Math.round(c.cost)}</b></div>
-          <div class="k"><span>单抽期望发放</span><b>${Math.round(c.ev)}</b></div>
-          <div class="k"><span>日消耗积分</span><b>${Math.round(c.dailySpend).toLocaleString('zh-CN')}</b></div>
-          <div class="k"><span>日发放价值</span><b>${Math.round(c.dailyGrant).toLocaleString('zh-CN')}</b></div>
-          <div class="k"><span>玩家平均盈亏率</span><b>${(c.profitRate * 100).toFixed(1)}%</b></div>
+          <div class="k"><span>单抽期望成本</span><b>${fmtInt(c.cost)}</b></div>
+          <div class="k"><span>单抽期望发放</span><b>${fmtInt(c.ev)}</b></div>
           <div class="k"><span>概率合计</span><b>${c.ps.toFixed(2)}%</b></div>
+          <div class="k"><span>日消耗积分</span><b>${fmtInt(c.dailySpend)}</b></div>
+          <div class="k"><span>日发放价值</span><b>${fmtInt(c.dailyGrant)}</b></div>
+          <div class="k"><span>玩家平均盈亏率</span><b>${(c.profitRate * 100).toFixed(1)}%</b></div>
         </div>
-      </div>
-      <div class="ops-section">
-        <h3>风控条（演示）</h3>
-        <div>日发放 / 上限 ${(c.grantRatio * 100).toFixed(1)}%</div>
-        <div class="risk-bar ${c.grantRatio > 1 ? 'over' : ''}"><i style="width:${Math.min(100, c.grantRatio * 100)}%"></i></div>
-        <div>单号日盈利 / 上限 ${Math.abs(c.accountProfit).toFixed(0)} / ${ops.accountProfitCap}</div>
-        <div class="risk-bar ${c.accRatio > 1 ? 'over' : ''}"><i style="width:${Math.min(100, c.accRatio * 100)}%"></i></div>
-        <div>50 抽盈亏相对花费：${(c.band * 100).toFixed(1)}%（目标区间 −80%～+80%） ${c.bandOk ? '✓' : '超限'}</div>
-        <div class="risk-bar ${c.bandOk ? '' : 'over'}"><i style="width:${Math.min(100, Math.abs(c.band) / 0.8 * 50)}%"></i></div>
       </div>
       <div class="ops-section">
         <h3>中台规则 2 / 6 / 7</h3>
@@ -771,66 +697,102 @@
         <div class="preset-note">大奖占 EV ${(c.jackpotShare * 100).toFixed(1)}%；毛利 ${(c.margin * 100).toFixed(1)}%；本演示无保底，规则7 以黄灯提示。</div>
       </div>
       <div class="ops-section">
+        <h3>风控条（演示）</h3>
+        <div>日发放 / 上限 ${(c.grantRatio * 100).toFixed(1)}%</div>
+        <div class="risk-bar ${c.grantRatio > 1 ? 'over' : ''}"><i style="width:${Math.min(100, c.grantRatio * 100)}%"></i></div>
+        <div>单号日盈利 / 上限 ${fmtInt(Math.abs(c.accountProfit))} / ${fmtInt(ops.accountProfitCap)}</div>
+        <div class="risk-bar ${c.accRatio > 1 ? 'over' : ''}"><i style="width:${Math.min(100, c.accRatio * 100)}%"></i></div>
+        <div>50 抽盈亏相对花费：${(c.band * 100).toFixed(1)}%（目标区间 −80%～+80%） ${c.bandOk ? '达标' : '超限'}</div>
+        <div class="risk-bar ${c.bandOk ? '' : 'over'}"><i style="width:${Math.min(100, Math.abs(c.band) / 0.8 * 50)}%"></i></div>
+      </div>
+    `;
+  }
+
+  function runOpsSim() {
+    const table = PRIZES.map((p) => ({ ...p, p: Number(ops.probs[p.id]) / 100 }));
+    const sum = table.reduce((s, p) => s + p.p, 0);
+    if (Math.abs(sum - 1) > 0.02) {
+      toast('请先把概率调到合计约 100% 再模拟');
+      return;
+    }
+    table.forEach((p) => { p.p = p.p / sum; });
+    const counts = Object.fromEntries(table.map((p) => [p.id, 0]));
+    const N = 1000;
+    for (let i = 0; i < N; i++) {
+      const got = rollPrize(table);
+      counts[got.id]++;
+    }
+    const lines = ['N=1000  实际%  公示%  误差pp'];
+    let maxAbs = 0;
+    table.forEach((p) => {
+      const actual = counts[p.id] / N * 100;
+      const expect = Number(ops.probs[p.id]);
+      const diff = actual - expect;
+      maxAbs = Math.max(maxAbs, Math.abs(diff));
+      lines.push(`${p.name}×${p.qty}  ${actual.toFixed(1)}  ${expect.toFixed(1)}  ${diff >= 0 ? '+' : ''}${diff.toFixed(1)}`);
+    });
+    lines.push(`最大绝对误差 ${maxAbs.toFixed(2)} pp （验收 ±1.5）`);
+    const box = $('#simBox');
+    box.classList.remove('hidden');
+    box.textContent = lines.join('\n');
+  }
+
+  function renderOpsForm() {
+    const body = $('#opsBody');
+    const probRows = PRIZES.map((p) => `
+      <div class="ops-row">
+        <label>${p.name}×${p.qty} 概率%</label>
+        <input type="number" step="0.1" min="0" data-prob="${p.id}" value="${ops.probs[p.id]}" />
+      </div>
+      <div class="ops-row">
+        <label>${p.name} 单价</label>
+        <input type="number" step="1" min="0" data-unit="${p.id}" value="${ops.units[p.id]}" />
+      </div>`).join('');
+
+    body.innerHTML = `
+      <p class="ops-hint">改下方参数，上方期望成本与风控灯即时更新。</p>
+      <div class="ops-section">
+        <h3>可编辑参数</h3>
+        ${probRows}
+        <div class="ops-row"><label>祈愿石成本（演示积分）</label><input type="number" data-ops="stoneCost" value="${ops.stoneCost}" /></div>
+        <div class="ops-row"><label>DAU</label><input type="number" data-ops="dau" value="${ops.dau}" /></div>
+        <div class="ops-row"><label>参与率</label><input type="number" step="0.01" data-ops="participate" value="${ops.participate}" /></div>
+        <div class="ops-row"><label>人均抽数</label><input type="number" step="0.1" data-ops="pullsPerUser" value="${ops.pullsPerUser}" /></div>
+        <div class="ops-row"><label>日发放上限</label><input type="number" data-ops="dailyGrantCap" value="${ops.dailyGrantCap}" /></div>
+        <div class="ops-row"><label>单号日盈利上限</label><input type="number" data-ops="accountProfitCap" value="${ops.accountProfitCap}" /></div>
+      </div>
+      <div class="ops-section">
         <h3>模拟</h3>
         <button type="button" class="btn-sim" id="btnSim">模拟 1000 抽</button>
         <div class="sim-box hidden" id="simBox"></div>
       </div>
     `;
 
-    body.querySelectorAll('[data-prob]').forEach((inp) => {
-      inp.addEventListener('input', () => {
-        ops.probs[inp.dataset.prob] = Number(inp.value);
-        renderOps();
+    if (!body.dataset.bound) {
+      body.dataset.bound = '1';
+      body.addEventListener('input', (e) => {
+        const inp = e.target;
+        if (!inp || !inp.matches || !inp.matches('input')) return;
+        if (inp.dataset.prob) ops.probs[inp.dataset.prob] = Number(inp.value);
+        else if (inp.dataset.unit) ops.units[inp.dataset.unit] = Number(inp.value);
+        else if (inp.dataset.ops) ops[inp.dataset.ops] = Number(inp.value);
+        else return;
+        const box = body.querySelector('#simBox');
+        if (box) {
+          box.classList.add('hidden');
+          box.textContent = '';
+        }
+        renderOpsSummary();
       });
-    });
-    body.querySelectorAll('[data-unit]').forEach((inp) => {
-      inp.addEventListener('input', () => {
-        ops.units[inp.dataset.unit] = Number(inp.value);
-        renderOps();
+      body.addEventListener('click', (e) => {
+        if (e.target.closest('#btnSim')) runOpsSim();
       });
-    });
-    const bind = (id, key, cast = Number) => {
-      const el = body.querySelector(id);
-      if (!el) return;
-      el.addEventListener('change', () => { ops[key] = cast(el.value); renderOps(); });
-    };
-    bind('#opsStoneCost', 'stoneCost');
-    bind('#opsDau', 'dau');
-    bind('#opsPart', 'participate');
-    bind('#opsPpu', 'pullsPerUser');
-    bind('#opsGrantCap', 'dailyGrantCap');
-    bind('#opsAccCap', 'accountProfitCap');
+    }
+  }
 
-    $('#btnSim').onclick = () => {
-      // build table from current ops probs
-      const table = PRIZES.map((p) => ({ ...p, p: Number(ops.probs[p.id]) / 100 }));
-      const sum = table.reduce((s, p) => s + p.p, 0);
-      if (Math.abs(sum - 1) > 0.02) {
-        toast('请先把概率调到合计约 100% 再模拟');
-        return;
-      }
-      // normalize lightly
-      table.forEach((p) => { p.p = p.p / sum; });
-      const counts = Object.fromEntries(table.map((p) => [p.id, 0]));
-      const N = 1000;
-      for (let i = 0; i < N; i++) {
-        const got = rollPrize(table);
-        counts[got.id]++;
-      }
-      const lines = ['N=1000  实际%  公示%  误差pp'];
-      let maxAbs = 0;
-      table.forEach((p) => {
-        const actual = counts[p.id] / N * 100;
-        const expect = Number(ops.probs[p.id]);
-        const diff = actual - expect;
-        maxAbs = Math.max(maxAbs, Math.abs(diff));
-        lines.push(`${p.name}×${p.qty}  ${actual.toFixed(1)}  ${expect.toFixed(1)}  ${diff >= 0 ? '+' : ''}${diff.toFixed(1)}`);
-      });
-      lines.push(`最大绝对误差 ${maxAbs.toFixed(2)} pp （验收 ±1.5）`);
-      const box = $('#simBox');
-      box.classList.remove('hidden');
-      box.textContent = lines.join('\n');
-    };
+  function renderOps() {
+    renderOpsSummary();
+    renderOpsForm();
   }
 
   function openOps() {
@@ -871,7 +833,6 @@
     $('#btnBag').onclick = openBag;
     $('#btnWish1').onclick = () => doWish(1);
     $('#btnWish10').onclick = () => doWish(10);
-    $('#skipAnim').onchange = (e) => { state.skipAnim = e.target.checked; save(); };
     $('#btnReset').onclick = resetAll;
     $('#btnGameBack').onclick = () => { location.href = '../../index.html'; };
     $('#btnOps').onclick = openOps;

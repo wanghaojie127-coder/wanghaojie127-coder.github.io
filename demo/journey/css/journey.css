@@ -510,6 +510,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 .multi-menu button:hover, .multi-menu button:active {
   background: rgba(255,200,80,.15);
 }
+.multi-menu button.is-current {
+  background: rgba(255,200,80,.22);
+  color: #fff4cc;
+}
 .mult-btn {
   width: 44px; height: 44px; border-radius: 12px;
   background: rgba(0,0,0,.4);

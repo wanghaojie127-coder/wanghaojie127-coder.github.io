@@ -13,30 +13,30 @@
 const CHAT_ENDPOINT = null;
 
 const STICKERS = {
-  hi: { label: "Hi", file: "jerry/stickers/hi.png" },
-  why: { label: "为什么", file: "jerry/stickers/why.png" },
-  "for-you": { label: "给你", file: "jerry/stickers/for-you.png" },
-  wow: { label: "哇哦", file: "jerry/stickers/wow.png" },
-  bang: { label: "棒棒", file: "jerry/stickers/bang.png" },
-  ok: { label: "OK", file: "jerry/stickers/ok.png" },
-  takeoff: { label: "起飞", file: "jerry/stickers/takeoff.png" },
-  "thanks-boss": { label: "谢谢老板", file: "jerry/stickers/thanks-boss.png" },
-  happy: { label: "嗨森", file: "jerry/stickers/happy.png" },
-  fighting: { label: "加油", file: "jerry/stickers/fighting.png" },
-  congrats: { label: "恭喜恭喜", file: "jerry/stickers/congrats.png" },
-  angry: { label: "生气", file: "jerry/stickers/angry.png" },
-  emo: { label: "emo", file: "jerry/stickers/emo.png" },
-  "no-way": { label: "别搞", file: "jerry/stickers/no-way.png" },
-  cry: { label: "呜呜呜", file: "jerry/stickers/cry.png" },
-  think: { label: "思考", file: "jerry/stickers/think.png" },
+  hi: { label: "Hi", file: "/jerry/stickers/hi.png" },
+  why: { label: "为什么", file: "/jerry/stickers/why.png" },
+  "for-you": { label: "给你", file: "/jerry/stickers/for-you.png" },
+  wow: { label: "哇哦", file: "/jerry/stickers/wow.png" },
+  bang: { label: "棒棒", file: "/jerry/stickers/bang.png" },
+  ok: { label: "OK", file: "/jerry/stickers/ok.png" },
+  takeoff: { label: "起飞", file: "/jerry/stickers/takeoff.png" },
+  "thanks-boss": { label: "谢谢老板", file: "/jerry/stickers/thanks-boss.png" },
+  happy: { label: "嗨森", file: "/jerry/stickers/happy.png" },
+  fighting: { label: "加油", file: "/jerry/stickers/fighting.png" },
+  congrats: { label: "恭喜恭喜", file: "/jerry/stickers/congrats.png" },
+  angry: { label: "生气", file: "/jerry/stickers/angry.png" },
+  emo: { label: "emo", file: "/jerry/stickers/emo.png" },
+  "no-way": { label: "别搞", file: "/jerry/stickers/no-way.png" },
+  cry: { label: "呜呜呜", file: "/jerry/stickers/cry.png" },
+  think: { label: "思考", file: "/jerry/stickers/think.png" },
 };
 
-const CASES_URL = "https://haojiewang.com/#cases";
+const CASES_URL = "/#work";
 
 const PROJECTS = {
   hub: {
     id: "hub",
-    url: "https://haojiewang.com/#hub",
+    url: "/work/hub/",
     title: "活动运营 AI 中台",
     meta: "一群科技，2026.03–2026.10，项目负责人",
     summary: "大模型生成方案 + 规则引擎算账 + 上线实时对账，积分异常发现从 1～15 天缩至 30 分钟。",
@@ -44,15 +44,15 @@ const PROJECTS = {
   },
   superlink: {
     id: "superlink",
-    url: "https://haojiewang.com/#superlink",
+    url: "/#exp",
     title: "超级链接 APP（社交游戏平台 + AI 新手引导）",
     meta: "一群科技，2025.03–2026.03，AI 产品经理",
     summary: "负责玩法、数值与商业化落地，广告收入 7 个月从 0 增至 3200 万。",
-    results: "注册用户 200万→700万，活动板块 800万，问答准确率 72%→90%，次日留存 30%→38%。",
+    results: "注册用户 200万→700万，活动板块 800万，问答准确率 72%→90%，次日留存 30%→45%。",
   },
   huozhong: {
     id: "huozhong",
-    url: "https://haojiewang.com/#huozhong",
+    url: "/#exp",
     title: "火种商业平台（AI 智能营销系统）",
     meta: "怒浪体育，2024.03–2024.12，产品经理",
     summary: "连接品牌方、主理人、代理商三端，累计服务品牌 100+，处理营销需求 2 万+。",
@@ -60,7 +60,7 @@ const PROJECTS = {
   },
   huoju: {
     id: "huoju",
-    url: "https://haojiewang.com/#huoju",
+    url: "/#exp",
     title: "火聚 APP",
     meta: "怒浪体育，2022.11–2024.12，产品经理",
     summary: "运动线下活动社交平台。月活动发布 2000→2400 场，互动竞猜带动月 GMV 40万→60万，7 日留存 25%→40%。",
@@ -152,7 +152,7 @@ function mount() {
     '<section class="jerry-panel" id="jerry-panel" role="dialog" aria-modal="false" aria-labelledby="jerry-title">' +
       '<header class="jerry-top">' +
         '<div class="jerry-row">' +
-          '<img class="jerry-avatar" src="jerry/stickers/hi.png" alt="" width="44" height="44">' +
+          '<img class="jerry-avatar" src="/jerry/stickers/hi.png" alt="" width="44" height="44">' +
           '<h2 id="jerry-title">' + esc(name) + "</h2>" +
           '<button type="button" class="jerry-close" data-jerry-close>' + esc(closeLabel) + "</button>" +
         "</div>" +
@@ -268,7 +268,7 @@ function appendMessage({
   if (role === "bot") {
     const face = document.createElement("img");
     face.className = "face";
-    face.src = "jerry/stickers/hi.png";
+    face.src = "/jerry/stickers/hi.png";
     face.alt = "";
     main.appendChild(face);
   }
@@ -461,7 +461,7 @@ function projectTags(ids, withCases = false) {
 
 function superlinkAnswer() {
   return (
-    "超级链接 APP 是面向年轻用户的休闲社交游戏平台，我在一群科技做 AI 产品经理，时间是 2025.03–2026.03。注册用户从 200 万到 700 万：前一段来自平台的用户共创社交玩法（老板定方向，我负责规则与迭代），后一段来自我主导的拉新活动，约 200 万新增。广告收入 7 个月从 0 增至 3200 万，我主导的活动板块贡献 800 万。问答准确率 72%→90%，新用户次日留存 30%→38%。\n\n" +
+    "超级链接 APP 是面向年轻用户的休闲社交游戏平台，我在一群科技做 AI 产品经理，时间是 2025.03–2026.03。注册用户从 200 万到 700 万：前一段来自平台的用户共创社交玩法（老板定方向，我负责规则与迭代），后一段来自我主导的拉新活动，约 200 万新增。广告收入 7 个月从 0 增至 3200 万，我主导的活动板块贡献 800 万。问答准确率 72%→90%，新用户次日留存 30%→45%。\n\n" +
     projectTags(["superlink"])
   );
 }
@@ -501,7 +501,7 @@ function demoAdapter(message) {
     },
     {
       test: /次留|次日留存/,
-      text: "新用户次日留存是 30%→38%，来自超级链接 APP 的 AI 新手向导，A/B 实验的结果就是 30%→38%。\n\n" + projectTags(["superlink"]),
+      text: "新用户次日留存是 30%→45%，来自超级链接 APP 的 AI 新手向导，A/B 实验的结果就是 30%→45%。\n\n" + projectTags(["superlink"]),
     },
     {
       test: /多少人|几个人|团队/,

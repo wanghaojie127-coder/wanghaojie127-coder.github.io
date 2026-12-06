@@ -29,8 +29,8 @@ before, rest = index.read_text().split("<!-- posts:start -->")
 _, after = rest.split("<!-- posts:end -->")
 html = before + "<!-- posts:start -->\n" + "\n".join(rows) + "\n<!-- posts:end -->" + after
 index.write_text(html)
-for name in ("index.html", "style.css", "app.js", "chat.js", "content.js"):
+for name in ("index.html", "style.css", "app.js", "chat.js", "content.js", "resume.pdf"):
     shutil.copy2(root / name, output / name)
-for directory in ("data", "work", "demo", "shared"):
+for directory in ("data", "work", "demo", "shared", "jerry"):
     shutil.copytree(root / directory, output / directory, dirs_exist_ok=True)
 print(f"Built {len(rows)} article rows and three case pages in {output}")

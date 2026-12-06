@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>活动运营 AI 中台 · 王豪杰 Jerry</title><link rel="stylesheet" href="../../style.css"></head>
-<body><nav><div class="wrap"><a class="logo" href="../../index.html"><i>j</i>王豪杰 Jerry</a><a href="../../index.html#work">← 返回作品集</a></div></nav>
-<main class="case"><span class="tag">项目负责人 · 2026</span><h1>活动运营 AI 中台</h1><p>大模型生成方案，规则引擎算账，上线后实时对账。服务公司 4 款游戏。</p><div class="kpis"><span class="kpi">异常发现 1～15天→30分钟</span><span class="kpi g">超发损失 −90%</span><span class="kpi g">召回率 65%→92%</span></div>
+<body><nav id="nav"><div class="wrap"><a class="logo" href="../../index.html"><i>j</i>王豪杰 Jerry</a><div class="nav-end"><button type="button" class="jerry-nav" data-jerry-open aria-haspopup="dialog" aria-expanded="false" aria-controls="jerry-panel"><img class="jerry-ask-mark" src="/jerry/stickers/why.png" alt="" width="32" height="32" draggable="false"><span class="jerry-ask-label">问杰瑞</span></button><a href="../../index.html#work">← 返回作品集</a></div></div></nav>
+<main class="case" id="main"><span class="tag">项目负责人 · 2026</span><h1>活动运营 AI 中台</h1><p>大模型生成方案，规则引擎算账，上线后实时对账。服务公司 4 款游戏。</p><div class="kpis"><span class="kpi">异常发现 1～15天→30分钟</span><span class="kpi g">超发损失 −90%</span><span class="kpi g">召回率 65%→92%</span></div>
 <section><h2>背景</h2><p>积分超发与盗刷是公司 4 款游戏的共性难题。需求理解偏差、程序漏洞曾导致奖励超发，1～15 天才发现。数值依赖 Excel 和个人经验，难以复用。</p></section>
 <section><h2>我负责什么</h2><p>推动立项，带 2 名产品助理，统筹 2 名 Web、3 名服务端、2 名测试，协调游戏运营、数值与财务。</p></section>
 <section><h2>关键动作</h2><p>模型生成方案，规则引擎算账。8 条规则分三级预警，参数按业务配置。计数口径生成用例，上线对账熔断。用 200 条样本对照人工审核，沉淀《活动资产风控规范》。</p></section>
@@ -10,5 +10,5 @@
 <section><h2>结果</h2><p>召回率 65%→92%，误报率 30%→8%，成本误差 ±15%→0。异常 30 分钟内发现，超发损失 −90%。评审准备 2～3 天→0.5～1 天，接入 2 周→3 天，采纳率 40%→70%。</p></section>
 <section><h2>复盘</h2><p>确定的事交给规则，不确定的事交给模型。关键规则要从 PRD 转成必须通过的验收用例。</p></section>
 <a class="next" href="../journey/index.html">下一个作品 →</a></main>
-<button class="ask" data-jerry-open><i>J</i>问杰瑞<em>· 关于我的项目，随便问</em></button>
-<script src="../../content.js"></script><script src="../../chat.js"></script></body></html>
+<div id="jerry" aria-hidden="true"></div>
+<script src="../../content.js"></script><script src="../../jerry/chat.js"></script></body></html>
