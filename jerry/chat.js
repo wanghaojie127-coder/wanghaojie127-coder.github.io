@@ -541,7 +541,7 @@ function demoAdapter(message) {
     },
     {
       test: /看项目案例|项目案例|全部项目|全部案例|看作品|有哪些项目|做过哪些|四个项目|作品集/,
-      text: "这是我做过的四个项目。点卡片可以打开作品集里的对应案例。\n\n" + projectTags(["hub", "superlink", "huozhong", "huoju"], true),
+      text: "这是我做过的四个项目。点卡片可以查看对应的项目案例。\n\n" + projectTags(["hub", "superlink", "huozhong", "huoju"], true),
     },
     {
       test: /你擅长|擅长什么|你会什么|能力范围/,
@@ -591,7 +591,7 @@ function demoAdapter(message) {
     },
     {
       test: /难过|伤心|郁闷|受挫/,
-      text: "先缓一缓也没关系。要是想了解我做过的项目，可以看作品集里的案例，或先看我的简历。",
+      text: "先缓一缓也没关系。要是想了解我做过的项目，可以看项目案例，或先看我的简历。",
       sticker: "cry",
     },
     {
@@ -605,7 +605,7 @@ function demoAdapter(message) {
   const reply = hit
     ? { text: hit.text, sticker: hit.sticker || null }
     : {
-        text: "这个问题我一下子说不准，也不想编。可以看我的简历，也可以先看作品集里的案例。[[cases]]",
+        text: "这个问题我一下子说不准，也不想编。可以看我的简历，也可以先看项目案例。[[cases]]",
       };
 
   // 演示回复也要像真的一样稍等一下，方便看排版。
@@ -729,7 +729,7 @@ function boot() {
 
   const opening = applyStickerPolicy(
     parseModelOutput({
-      text: "你好，我是杰瑞。可以点下面的问题，也可以自己问。问到具体项目时，我会给你作品集里对应案例的链接。",
+      text: "你好，我是杰瑞。可以点下面的问题，也可以自己问。问到具体项目时，我会给你对应的项目案例链接。",
       sticker: "hi",
     })
   );
