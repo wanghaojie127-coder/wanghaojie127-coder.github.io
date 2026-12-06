@@ -158,7 +158,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
   display: flex; justify-content: space-between; align-items: center;
   padding: 2px 12px 6px; font-size: 13px; font-weight: 700;
 }
-.countdown { display: flex; align-items: center; gap: 6px; color: #d7cfff; }
+.countdown { display: flex; align-items: center; gap: 6px; color: #d7cfff; font-variant-numeric: tabular-nums; }
 .countdown .clock {
   width: 16px; height: 16px; border-radius: 50%;
   border: 2px solid #9adfff; box-shadow: inset 0 0 0 2px #16324a;
@@ -697,14 +697,41 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 .reward-multi .cell img { width: 70%; height: 70%; object-fit: contain; }
 .reward-multi .cell b { position: absolute; right: 4px; bottom: 2px; font-size: 11px; }
 
-/* Confirm */
+/* Confirm — paired actions share one width and one height */
 .confirm-body { margin-top: 22px; text-align: center; font-size: 14px; line-height: 1.7; }
-.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  align-items: stretch;
+}
+.confirm-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  box-sizing: border-box;
+}
 .btn-ghost {
-  min-height: 44px; border-radius: 14px; font-weight: 800;
-  background: #d9d0be; color: #4a3a22; box-shadow: 0 4px 0 #a89878;
+  background: #d9d0be;
+  color: #4a3a22;
+  box-shadow: 0 4px 0 #a89878;
+}
+.confirm-actions > .btn-warn {
+  box-shadow: 0 4px 0 #9a6200;
 }
 .btn-ghost:active { transform: translateY(2px); box-shadow: 0 2px 0 #a89878; }
+.confirm-actions > .btn-warn:active { transform: translateY(2px); box-shadow: 0 2px 0 #9a6200; }
 
 /* Toast */
 .toast {
