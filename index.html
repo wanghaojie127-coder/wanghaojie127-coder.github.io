@@ -11,11 +11,17 @@
 
 
 
-<nav>
+<nav id="nav">
   <div class="wrap">
     <a class="logo" href="#top"><i>j</i>王豪杰 Jerry</a>
     <div class="links"><a href="#work">作品</a><a href="#exp">经历</a><a href="#method">方法</a><a href="#writing">写作</a><a href="#contact">联系</a></div>
-    <button class="cv" data-notice="公开版简历 PDF 待补充">简历 PDF ↓</button>
+    <div class="nav-end">
+      <button type="button" class="jerry-nav" data-jerry-open aria-haspopup="dialog" aria-expanded="false" aria-controls="jerry-panel">
+        <img class="jerry-ask-mark" src="/jerry/stickers/why.png" alt="" width="32" height="32" draggable="false">
+        <span class="jerry-ask-label">问杰瑞</span>
+      </button>
+      <a class="cv" href="resume.pdf" download="resume.pdf">简历 PDF ↓</a>
+    </div>
   </div>
 </nav>
 
@@ -55,7 +61,7 @@
   </div>
 </header>
 
-<main>
+<main id="main">
 <section id="work"><span id="lab"></span>
   <div class="wrap">
     <div class="sec-h"><div><div class="idx">01 / WORK</div><h2>作品</h2></div><p>三个作品讲同一个故事：活动怎么设计、哪里会出事、中台怎么拦住。都能直接试玩。</p></div>
@@ -196,14 +202,14 @@
 <footer id="contact">
   <div class="wrap">
     <div><h3>在找 <em>AI 产品经理</em> 的机会，<br>欢迎聊聊。</h3><small>本站由 Jerry 定需求，Claude 设计与验收，Codex / Grok 开发。Demo 中的规则与数值为演示用途。</small></div>
-    <div class="ct"><a href="mailto:15572593983@163.com">15572593983@163.com</a><button data-notice="公开版简历 PDF 待补充">简历 PDF ↓</button></div>
+    <div class="ct"><a href="mailto:15572593983@163.com">15572593983@163.com</a><a href="resume.pdf" download="resume.pdf">简历 PDF ↓</a></div>
   </div>
 </footer>
 
-<button class="ask" data-jerry-open><i>J</i>问杰瑞<em>· 关于我的项目，随便问</em></button>
+<div id="jerry" aria-hidden="true"></div>
 
 <script src="content.js"></script>
-<script src="chat.js"></script>
+<script src="jerry/chat.js"></script>
 <script src="shared/monitor/chart.js"></script>
 <script src="app.js"></script>
 </body>
