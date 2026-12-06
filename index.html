@@ -2,25 +2,209 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>王豪杰 Jerry · 从游戏数值到 AI 产品</title>
-<meta name="description" content="王豪杰（Jerry），4 年产品经验，求职 AI 产品经理。作为项目负责人从 0 落地活动运营 AI 中台，积分异常发现从 1～15 天缩至 30 分钟；超级链接 APP 广告收入 7 个月从 0 增至 3200 万。">
-<meta name="theme-color" content="#F3F1EB">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232340FF'/%3E%3Ctext x='32' y='45' font-family='Helvetica,Arial' font-size='38' font-weight='700' text-anchor='middle' fill='%23D4F53C'%3Ej%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>王豪杰 Jerry · AI 产品经理</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shared/monitor/chart.css">
 </head>
 <body>
-<!-- 页面文字全部来自 content.js，请不要在这里改文字 -->
-<a class="skip" href="#main">跳到正文</a>
-<nav id="nav" aria-label="主导航"></nav>
-<header class="hero" id="top"></header>
-<main id="main"></main>
-<footer id="contact"></footer>
-<div id="modal" role="dialog" aria-modal="true" aria-hidden="true"></div>
-<div id="jerry" aria-hidden="true"></div>
-<noscript><p style="padding:120px 24px">请开启 JavaScript 浏览本站。</p></noscript>
+
+
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top"><i>j</i>王豪杰 Jerry</a>
+    <div class="links"><a href="#work">作品</a><a href="#exp">经历</a><a href="#method">方法</a><a href="#writing">写作</a><a href="#contact">联系</a></div>
+    <button class="cv" data-notice="公开版简历 PDF 待补充">简历 PDF ↓</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-l">
+      <div class="who"><span class="av">j</span><span><b>王豪杰 Jerry</b><em>AI 产品经理 · 深圳</em></span></div>
+      <h1 class="h1"><span class="ln">让 AI 在真实业务里跑通，</span><br><span class="hl">也算得清账。</span></h1>
+      <p class="lead">4 年产品经验。最近一年作为项目负责人，从 0 落地活动运营 AI 中台，服务公司 4 款游戏。</p>
+      <div class="nums">
+        <div><b>30<small>分钟</small></b><span>积分异常发现<br>原 1～15 天</span></div>
+        <div><b>3200<small>万</small></b><span>广告收入<br>7 个月从 0 做起</span></div>
+        <div><b>10<small>人</small></b><span>项目团队<br>服务 4 款游戏</span></div>
+      </div>
+      <div class="btns">
+        <a class="btn pri" href="#work">看作品 →</a>
+        <button class="btn" data-jerry-open>问杰瑞</button>
+      </div>
+    </div>
+    <div class="hero-r">
+      <div class="live">
+        <div class="live-h"><span class="dotlive"></span>活动中台 · 实时对账<span class="biz">休闲社交</span></div>
+        <div class="live-k">
+          <div><em>运行中活动</em><strong>12</strong></div>
+          <div><em>积分发放÷预算</em><strong class="cnt">98.6%</strong></div>
+          <div><em>规则校验</em><strong aria-label="三项正常，一项预警"><i class="g"></i><i class="g"></i><i class="y"></i><i class="g"></i></strong></div>
+        </div>
+        <div id="hero-chart"></div>
+        <div class="alarm">
+          <b>⚠ 已自动熔断 · 未来之旅</b>
+          <span>阶段奖励领取量为预期的 2.4 倍，疑似「开宝箱」被计入探险次数。阶段奖励已暂停发放。</span>
+          <div class="alarm-f"><span>发现用时 <strong>26 分钟</strong></span><span class="old">无中台时 1～2 天</span></div>
+        </div>
+      </div>
+      <div class="cap">↑ 中台 Demo 里的真实交互，可以在作品区试玩</div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="work"><span id="lab"></span>
+  <div class="wrap">
+    <div class="sec-h"><div><div class="idx">01 / WORK</div><h2>作品</h2></div><p>三个作品讲同一个故事：活动怎么设计、哪里会出事、中台怎么拦住。都能直接试玩。</p></div>
+
+    <div class="works">
+      <!-- 中台 -->
+      <article class="work">
+        <div aria-hidden="true" class="vis v-hub">
+          <div class="dash">
+            <div class="side"><b>活动中台</b><span>总览</span><span>活动方案</span><span>规则中心</span><span class="on">监控告警</span><span>评测中心</span><span>业务接入</span></div>
+            <div class="main">
+              <div class="row">
+                <div class="c"><em>今日活动</em><strong>12</strong></div>
+                <div class="c"><em>待审方案</em><strong>3</strong></div>
+                <div class="c"><em>召回率</em><strong>92%</strong></div>
+              </div>
+              <div class="alert"><i></i>未来之旅 · 阶段奖励为预期 2.4 倍，已熔断</div>
+              <svg viewBox="0 0 300 78" preserveAspectRatio="none">
+                <polyline fill="none" stroke="#B9BDD8" stroke-width="2" stroke-dasharray="5 4" points="0,70 50,64 100,56 150,47 200,38 250,30 300,22"/>
+                <polyline fill="none" stroke="#E5483A" stroke-width="2.5" points="0,70 50,63 100,52 150,34 180,16 200,8"/>
+                <line x1="200" y1="0" x2="200" y2="78" stroke="#E5483A" stroke-dasharray="3 3"/>
+              </svg>
+              <div class="rules"><span>预算占用</span><span class="r">大奖上限</span><span>积分通胀</span><span class="y">新号套利</span><span>人均产出</span><span>活动毛利</span><span>概率保底</span><span>积分守恒</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="txt">
+          <span class="tag">项目负责人 · 2026</span>
+          <h3>活动运营 AI 中台</h3>
+          <p class="one">大模型生成方案，规则引擎算账，上线后实时对账。服务公司 4 款游戏。</p>
+          <div class="kpis"><span class="kpi">异常发现 1～15天→30分钟</span><span class="kpi g">超发损失 −90%</span><span class="kpi g">召回率 65%→92%</span></div>
+          <div class="acts"><a class="btn pri" href="demo/hub/index.html">试玩</a><a class="btn" href="work/hub/index.html">看案例</a></div>
+        </div>
+      </article>
+
+      <!-- 未来之旅 -->
+      <article class="work">
+        <div aria-hidden="true" class="vis v-journey">
+          <span class="opsbadge">含故障演练</span>
+          <div class="phone">
+            <div class="ph-top"><span class="coin"><i></i>129</span><span class="coin"><i style="background:#8B7BFF"></i>∞</span></div>
+            <div class="ph-title">未来之旅</div>
+            <div class="ph-sub">6天 15:47:06 · 宝箱 11/35</div>
+            <div class="board">
+              <i style="left:0;top:0"></i><i class="g" style="left:29px;top:0"></i><i style="left:58px;top:0"></i><i class="c" style="left:89px;top:2px"></i><i style="left:116px;top:0"></i><i class="g" style="left:145px;top:0"></i>
+              <i style="left:0;top:32px"></i><i style="left:145px;top:32px"></i>
+              <i class="c" style="left:2px;top:66px"></i><i class="g" style="left:145px;top:64px"></i>
+              <i style="left:0;top:96px"></i><i class="g" style="left:29px;top:96px"></i><i style="left:58px;top:96px"></i><i style="left:87px;top:96px"></i><i class="c" style="left:118px;top:98px"></i><i style="left:145px;top:96px"></i>
+            </div>
+            <div class="hero-char"></div>
+            <div class="ph-btns"><span class="b-blue">普通抽取</span><span class="b-orange">连抽 10 次</span></div>
+          </div>
+        </div>
+        <div class="txt">
+          <span class="tag">我负责的活动 · 跳格子</span>
+          <h3>未来之旅</h3>
+          <p class="one">买步数卡、掷骰子、跳格子领奖。打开「运营视角」，复现一次计数口径事故，看中台怎么在 30 分钟内熔断。</p>
+          <div class="kpis"><span class="kpi">步数卡无限畅玩</span><span class="kpi g">故障演练</span><span class="kpi g">实时对账曲线</span></div>
+          <div class="acts"><a class="btn pri" href="demo/journey/index.html">试玩</a><a class="btn" href="work/journey/index.html">看案例</a></div>
+        </div>
+      </article>
+
+      <!-- 神像祈愿 -->
+      <article class="work">
+        <div aria-hidden="true" class="vis v-wish">
+          <span class="opsbadge">含数值沙盘</span>
+          <div class="phone" style="background:#1D2244">
+            <div class="ph-top"><span class="coin"><i style="background:radial-gradient(circle at 40% 35%,#B8FFF2,#2BB3A0)"></i>10</span><span class="coin"><i></i>0/30</span></div>
+            <div class="ph-title" style="text-align:center">神像祈愿</div>
+            <div class="marquee"><b>提桶装香菜 成功开启了 白银宝箱 · 夜猫 抽到了 战犬碎片 ×5</b></div>
+            <div class="statue">
+              <svg viewBox="0 0 92 110"><path d="M30 18 L36 2 L42 20 M50 20 L56 2 L62 18" fill="#C9CEDA" stroke="#8D93A6" stroke-width="2"/><ellipse cx="46" cy="34" rx="17" ry="18" fill="#D7DBE5"/><path d="M20 108 Q18 62 46 54 Q74 62 72 108Z" fill="#C9CEDA"/><path d="M8 72 Q26 64 34 76 M84 72 Q66 64 58 76" stroke="#AEB4C4" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="46" cy="104" rx="30" ry="6" fill="#E6B437"/></svg>
+              <span class="flame l"></span><span class="flame r"></span>
+            </div>
+            <div class="pool"><span style="background:#7FA7C9"></span><span style="background:#F0A64A"></span><span style="background:#9E7CE0"></span><span style="background:#6E9BE6"></span><span style="background:#F08A3A"></span></div>
+            <div class="ph-btns"><span class="b-blue">祈愿一次</span><span class="b-orange">祈愿十次</span></div>
+          </div>
+        </div>
+        <div class="txt">
+          <span class="tag">我负责的活动 · 抽奖</span>
+          <h3>神像祈愿</h3>
+          <p class="one">积分兑换祈愿石抽奖，配阶梯奖励和宝箱兑换。打开「运营视角」，调概率看期望成本和风控上限怎么变。</p>
+          <div class="kpis"><span class="kpi">概率公示</span><span class="kpi g">阶梯奖励</span><span class="kpi g">盈亏区间风控</span></div>
+          <div class="acts"><a class="btn pri" href="demo/wish/index.html">试玩</a><a class="btn" href="work/wish/index.html">看案例</a></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="exp">
+  <div class="wrap">
+    <div class="sec-h"><div><div class="idx">02 / EXPERIENCE</div><h2>经历</h2></div><p>4 年产品经验，游戏、社交与 B 端 AI 平台。</p></div>
+    <div class="tl">
+      <div class="tl-row">
+        <div class="t">2025.03 – 2026.10</div>
+        <div><h3>深圳市一群科技<span>AI 产品经理</span></h3>
+          <ul><li>活动运营 AI 中台（项目负责人）：带 2 名产品助理、统筹 7 人研发测试，服务 4 款游戏</li><li>超级链接 APP：玩法、数值与商业化落地；RAG 搭建 AI 新手向导</li></ul></div>
+        <div class="nums"><span class="kpi g">注册 200万→700万</span><span class="kpi g">广告收入 0→3200万</span><span class="kpi g">次留 30%→45%</span></div>
+      </div>
+      <div class="tl-row">
+        <div class="t">2022.11 – 2024.12</div>
+        <div><h3>深圳市怒浪体育<span>产品经理</span></h3>
+          <ul><li>火种商业平台：AI 智能营销系统，三端 0-1，AI 营销助手</li><li>火聚 APP：运动线下活动社交平台 0-1-N</li></ul></div>
+        <div class="nums"><span class="kpi g">发需求 30→5分钟</span><span class="kpi g">7日留存 25%→40%</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <div class="sec-h"><div><div class="idx">03 / METHOD</div><h2>我怎么用 AI 做产品</h2></div><p>确定的事交给规则，不确定的事交给模型，用评测证明它有效。</p></div>
+    <div class="method">
+      <div class="m"><div class="no">01</div><h3>模型与规则分工</h3><p>模型负责理解需求、生成方案、抽取配置；规则引擎负责算账和校验，成本测算误差降到 0。</p></div>
+      <div class="m"><div class="no">02</div><h3>RAG 与知识隔离</h3><p>按业务语义切片，知识库按游戏隔离；历史活动、数值规范和事故复盘都能被召回。</p></div>
+      <div class="m"><div class="no">03</div><h3>先建评测再迭代</h3><p>200 条评测集、人工审核做基线，用召回率、误报率和 GSB 决定每一版能不能上线。</p></div>
+    </div>
+    <div class="tools">常用工具<span>Claude Code</span><span>Codex</span><span>Dify</span><span>Grok</span><span>DeepSeek</span></div>
+  </div>
+</section>
+
+<section id="writing">
+  <div class="wrap">
+    <div class="sec-h"><div><div class="idx">04 / WRITING</div><h2>写作</h2></div><p>公众号「AI产品汪杰瑞」日更，这里放几篇精选。</p></div>
+    <div class="posts"><!-- posts:start -->
+<div class="post" title="公众号原文链接待补充"><span class="d">2026.11</span><span class="pt">AI 做微信小游戏</span><span class="pc">实操</span><span class="ar" aria-label="链接待补">—</span></div>
+<div class="post" title="公众号原文链接待补充"><span class="d">2026.12</span><span class="pt">让 AI 开发一款游戏：MiniMax M4 实测</span><span class="pc">实操</span><span class="ar" aria-label="链接待补">—</span></div>
+<div class="post" title="公众号原文链接待补充"><span class="d">2026.11</span><span class="pt">警惕「认知债务」：AI 时代最容易被忽视的危机</span><span class="pc">观点</span><span class="ar" aria-label="链接待补">—</span></div>
+<div class="post" title="公众号原文链接待补充"><span class="d">2026.11</span><span class="pt">为什么说，2027 年可能是 AI 的「用户之年」</span><span class="pc">行业</span><span class="ar" aria-label="链接待补">—</span></div>
+<div class="post" title="公众号原文链接待补充"><span class="d">2026.11</span><span class="pt">一个人，一支 AI 团队</span><span class="pc">工作流</span><span class="ar" aria-label="链接待补">—</span></div>
+<!-- posts:end --></div>
+    <button class="more" data-notice="公众号二维码待补充，可在微信搜索「AI产品汪杰瑞」。">在公众号看全部文章 · AI产品汪杰瑞 →</button>
+  </div>
+</section>
+
+</main>
+<footer id="contact">
+  <div class="wrap">
+    <div><h3>在找 <em>AI 产品经理</em> 的机会，<br>欢迎聊聊。</h3><small>本站由 Jerry 定需求，Claude 设计与验收，Codex / Grok 开发。Demo 中的规则与数值为演示用途。</small></div>
+    <div class="ct"><a href="mailto:15572593983@163.com">15572593983@163.com</a><button data-notice="公开版简历 PDF 待补充">简历 PDF ↓</button></div>
+  </div>
+</footer>
+
+<button class="ask" data-jerry-open><i>J</i>问杰瑞<em>· 关于我的项目，随便问</em></button>
+
 <script src="content.js"></script>
+<script src="chat.js"></script>
+<script src="shared/monitor/chart.js"></script>
 <script src="app.js"></script>
-<script src="jerry/chat.js"></script>
 </body>
 </html>
