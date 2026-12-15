@@ -194,7 +194,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 .countdown {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 11px; color: #ffe08a; font-weight: 700;
-  font-variant-numeric: tabular-nums;
   background: rgba(0,0,0,.28); border-radius: 999px; padding: 3px 8px;
 }
 .countdown .clock {
@@ -541,28 +540,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
   background: #2b6cff; box-shadow: 0 3px 0 #163a8a;
 }
 .modal .btn.ghost { background: rgba(255,255,255,.08); box-shadow: none; }
-.modal .modal-actions:has(> .btn + .btn) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  align-items: stretch;
-}
-.modal .modal-actions:has(> .btn + .btn) > .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 44px;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 12px;
-  box-sizing: border-box;
-  line-height: 1;
-  box-shadow: 0 3px 0 #163a8a;
-}
-.modal .modal-actions:has(> .btn + .btn) > .btn.ghost {
-  box-shadow: 0 3px 0 #0c2248;
-}
 .summary-list { display: grid; gap: 6px; margin: 8px 0 0; }
 .summary-list div {
   display: flex; justify-content: space-between;
@@ -592,14 +569,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 }
 
 /* Ops */
-.ops-fab {
-  position: fixed; right: 16px; bottom: 18px; z-index: 90;
-  width: 56px; height: 56px; border-radius: 50%;
-  background: linear-gradient(180deg, #3d7cff, #1f4fc4);
-  font-weight: 900; font-size: 14px;
-  box-shadow: 0 8px 0 #12306a, 0 12px 28px rgba(0,0,0,.35);
-}
-.ops-fab:active { transform: translateY(3px); box-shadow: 0 5px 0 #12306a; }
 .ops-mask {
   position: fixed; inset: 0; z-index: 130;
   background: rgba(0,0,0,.45);
@@ -688,7 +657,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 }
 .compare-bar .muted { color: #8B8C84; margin-top: 4px; font-size: 12px; }
 .repair-btn {
-  width: 100%; border-radius: 12px; padding: 12px;
+  margin-bottom:18px; width: 100%; border-radius: 12px; padding: 12px;
   font-weight: 800; background: #2B3FF0; color: #fff;
   box-shadow: 0 4px 0 #141414;
 }
@@ -768,19 +737,16 @@ body.circuit-break .stage-claim {
 .draw-btn.single {flex-direction:row-reverse;background:linear-gradient(#a7dcff,#75aef7 55%,#4274ce);border-bottom:4px solid #3858a6}
 .draw-btn .btn-main {font-size:18px;font-weight:900;white-space:nowrap}
 .draw-btn.multi {border-radius:14px;width:100%}
-.ops-fab {bottom:160px;width:40px;height:40px;right:max(10px,calc(50vw - 208px))}
 .title-row {grid-template-columns:1fr auto;row-gap:5px}
 .title-row h1 {font-size:22px}
 .countdown {grid-row:2;justify-self:start}
 .step-bal {grid-column:2;grid-row:1}.plus {background:#eab446}
-.ops-fab {bottom:210px}
 .chest-entry .chest-mini,.mile-progress .chest-mini.sm {background:linear-gradient(90deg,transparent 13%,#ecd28a 14% 21%,transparent 22% 77%,#ecd28a 78% 85%,transparent 86%),linear-gradient(#e9bd60,#eccb7a 40%,#654926 42% 48%,#566ea4 50%,#334775);border:1px solid #d7b25e}
 @media(max-width:859px){.ops-drawer {height:min(74svh,650px);max-height:initial}}
 .gold {background:radial-gradient(ellipse at 35% 32%,#fff4ad,#e7a12d 68%,#a76718);border-radius:50%}
 @keyframes coin-spin {0%,100%{transform:translateY(0) rotate(-12deg) rotateY(16deg)}50%{transform:translateY(-3px) rotate(-12deg) rotateY(70deg)}}
 .hero-glow {background:radial-gradient(ellipse,#fff7a0 10%,#ffdd49 45%,#f6cf3b88 60%,transparent 74%)}
 
-.ops-fab {padding:0;white-space:nowrap}
 
 /* Stage-reward page opened from the board chest. */
 .mile-progress { cursor: pointer; }
@@ -798,7 +764,6 @@ body.circuit-break .stage-claim {
   box-shadow: 0 0 0 1px rgba(229,72,58,.45);
 }
 .mile-progress.paused .nowrap::after { content: " · 暂停"; }
-body:has(.stage-page:not(.hidden)) .ops-fab { visibility: hidden; }
 .stage-page {
   position: absolute; inset: 0; z-index: 24;
   display: flex; flex-direction: column;
@@ -866,7 +831,7 @@ body:has(.stage-page:not(.hidden)) .ops-fab { visibility: hidden; }
   margin: 12px 0 0; text-align: center; color: #9eb0cc; font-size: 13px; font-weight: 700;
 }
 
-/* Wooden pip die. Flies inside the phone, then yields to the flat result card. */
+/* The moving and resting dice share face geometry. */
 .dice-flight {
   position: absolute; inset: 0; z-index: 12;
   pointer-events: none;
@@ -918,7 +883,7 @@ body:has(.stage-page:not(.hidden)) .ops-fab { visibility: hidden; }
   transform: translate(-50%, -50%);
 }
 
-/* Flat result, fixed at the center of the board loop. */
+/* The resting die is anchored to the center of the route. */
 .roll-anchor {
   position: absolute; width: 0; height: 0;
   z-index: 2000; pointer-events: none;

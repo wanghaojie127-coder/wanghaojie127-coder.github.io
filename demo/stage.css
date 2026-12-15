@@ -1,0 +1,61 @@
+/* Shared presentation around the two playable H5 scenes. */
+html{color-scheme:dark}
+body{--chrome-h:48px;--inset:max(14px,env(safe-area-inset-bottom));background:var(--abyss);font-family:"PingFang SC",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(100deg,var(--abyss) 3%,transparent 110%),linear-gradient(0deg,var(--abyss),transparent 70%),var(--scene) center 25% / cover;opacity:.45}
+button,a{touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:2px solid var(--light);outline-offset:3px}
+button:disabled{cursor:default}
+.site-chrome{padding:0 max(16px,4vw);gap:18px;background:color-mix(in srgb,var(--abyss) 85%,transparent);color:#eceefa;backdrop-filter:blur(16px)}
+.chrome-tag,.chrome-reset,#soundSwitch,#btnOps,.chrome-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;white-space:nowrap}
+.chrome-back{font-size:13px;color:white;height:100%}
+.chrome-back span{font:26px/1 Arial;margin-top:-3px}
+.chrome-tag{background:none;border:none;color:#c5cbe0;padding:0;margin:0 auto 0 0;font-size:11px}
+.chrome-tag::before{content:"";width:1px;height:10px;background:#fff4;margin-right:5px}
+.chrome-reset,#soundSwitch{padding:0 4px;background:none;border:none;box-shadow:none;min-height:36px;font-size:13px}
+#soundSwitch{width:34px}
+#soundSwitch[aria-pressed=false] .audible,#soundSwitch[aria-pressed=true] .mute{display:none}
+#soundSwitch[aria-pressed=true]{color:var(--light)}
+#btnOps{padding:0 14px;height:32px;border-radius:20px;color:var(--light);font-size:13px;font-weight:600;background:color-mix(in srgb,var(--light) 9%,transparent);border:1px solid color-mix(in srgb,var(--light) 35%,transparent)}
+#btnOps:hover,.chrome-reset:hover,#soundSwitch:hover{background:#ffffff1c}
+.page{position:relative;margin:auto;box-sizing:border-box;min-height:100svh;padding:calc(var(--chrome-h) + 22px) 32px 22px;align-items:center;gap:clamp(42px,9vw,155px)}
+.phone{isolation:isolate;flex:none;width:clamp(352px,49svh,455px);height:clamp(602px,calc(100svh - var(--chrome-h) - 44px),906px);min-height:0;border:1px solid #ffffff38;border-radius:28px;background:var(--scene) center / cover var(--abyss);box-shadow:0 30px 100px #01020b91,0 0 0 6px #ffffff07,0 0 0 7px #ffffff14;container-type:inline-size}
+.phone::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--dim),transparent 22%,transparent 69%,var(--dim) 90%,var(--abyss));z-index:-1;pointer-events:none}
+.game-brief{position:relative;width:clamp(306px,31vw,415px);animation:arrive .65s ease-out}
+.game-label,.other-game{font:600 12px/1.6 "Helvetica Neue","PingFang SC",sans-serif;color:var(--light);letter-spacing:.19em}
+.game-label::before{content:"";display:inline-block;width:8px;height:8px;background:var(--light);box-shadow:0 0 17px var(--light);margin-right:14px;transform:rotate(45deg)}
+.game-brief h2{margin:21px 0 15px;font-size:clamp(54px,5vw,78px);line-height:1.2;letter-spacing:-.04em;color:white;font-weight:650}
+.game-brief p{margin:0;color:#d5dbec;font-size:16px;line-height:1.9;text-wrap:pretty}
+.game-topic{border-top:1px solid #ffffff30;margin:clamp(20px,5vh,56px) 0 0;padding:clamp(20px,4vh,40px) 0}
+.game-topic h3{margin:0 0 10px;font-size:19px;color:white;font-weight:600}
+.game-topic p{font-size:14px;color:#c3c7dd}
+#quickOps{margin-top:22px;display:inline-flex;gap:32px;align-items:center;font-size:15px;padding:13px 20px;border-radius:99px;font-weight:650;color:var(--abyss);background:var(--light);transition:transform .2s}
+#quickOps:hover{transform:translateY(-2px)}
+.other-game{display:inline-block;letter-spacing:.02em;color:#ccd4ee;font-size:13px;text-decoration:none;font-weight:500;padding:8px 0}
+.other-game:hover{color:white;text-decoration:underline}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(max-width:820px){
+  .game-brief{display:none}
+  .site-chrome{gap:10px;padding:0 12px}
+  .page{padding:var(--chrome-h) 0 0;min-height:100svh}
+  .phone{width:min(100%,480px);height:calc(100svh - var(--chrome-h));min-height:515px;max-height:1040px;border-radius:0;border:0}
+}
+@media(max-width:480px){body::before{display:none}.phone{box-shadow:none}.chrome-tag{font-size:10px}.site-chrome{gap:6px}.chrome-back,#btnOps,.chrome-reset{font-size:12px}#btnOps{padding:0 11px}#soundSwitch{width:30px}}
+@media(max-width:350px){.site-chrome{padding:0 8px;gap:5px}.chrome-tag::before{margin-right:0}#btnOps{padding:0 8px}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.ops-drawer:not(.open){visibility:hidden;pointer-events:none}
+.ops-drawer{transition:transform .28s var(--ease),visibility 0s linear .28s}
+.ops-drawer.open{transition-delay:0s}
+body.journey{--scene:url(../demo/journey/assets/aurora.jpg)}
+body.wish{--scene:url(../demo/wish/assets/eclipse.jpg);--abyss:#0d0920;--dim:#100925ed;--light:#ffdb97}
+#soundSwitch[hidden]{display:none}
+@media(min-width:821px){
+  .phone{flex-shrink:1;min-width:0}
+  .game-brief{flex:none}
+}
+@media(min-width:821px) and (max-height:700px){
+  .page{padding:calc(var(--chrome-h) + 12px) 24px 12px;gap:clamp(34px,7vw,108px)}
+  .phone{height:max(515px,100svh - var(--chrome-h) - 24px);width:clamp(318px,54svh,364px)}
+  .game-brief h2{margin:12px 0;font-size:48px}
+  .game-brief p{line-height:1.7}
+  .game-topic{margin-top:21px;padding:18px 0}
+}

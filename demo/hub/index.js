@@ -68,7 +68,7 @@ function rulesCenter(){
 function updateLimit(input,j,k){if(!input.reportValidity()){input.value=businesses[j].limits[k];return}businesses[j].limits[k]=+input.value;notice='已对该业务生效';render()}
 function monitoring(){
  const x=current(),m=x.monitorStates[activity],actual=m.actual.at(-1),source=m.funded.at(-1);
- return panel('累计奖励发放','<div id="curve"></div><div class="monitorfoot"><span>采样至 <code>'+m.times.at(-1)+' min</code>　'+dot(m.stopped?2:m.warning?1:0,m.stopped?'已熔断':m.warning?'预警':'监控中')+'</span>'+button('重新采样','replay()')+'</div>',
+ return panel('累计奖励发放','<div id="curve"></div><div class="monitorfoot"><span>采样至 <code>'+m.times.at(-1)+' min</code>　'+dot(m.stopped?2:m.warning?1:0,m.stopped?'回放 · 人工确认后已熔断':m.warning?'预警':'监控中')+'</span>'+button('重新回放','replay()')+'</div>',
  '<select aria-label="监控活动" onchange="activity=+this.value;render()">'+['未来之旅','神像祈愿'].map((v,i)=>opt(i,v,i===activity)).join('')+'</select>')+
  panel('守恒对账','<div class="reconcile">'+[['发放总量',actual],['预算来源',source],['差额',actual-source]].map(([l,v])=>'<div><small>'+l+'</small><strong>'+num(v)+'</strong></div>').join('')+'</div>')+
  panel('告警记录',table(['时间','活动','级别','描述','状态'],x.alerts.filter(a=>a.activity===['未来之旅','神像祈愿'][activity]).map(a=>[a.time,a.activity,dot(2,'红色'),a.description,badge(a.status)])))+

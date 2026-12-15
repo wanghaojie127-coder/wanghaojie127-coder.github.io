@@ -56,7 +56,7 @@ function nextStep(){
  draft.step++;planForm();
 }
 function adopt(){M.repair(draft.c,current().limits);planForm();toast('已采纳建议并重新计算')}
-function submitPlan(){current().plans.unshift({id:'OP-N'+(++serial),title:M.scenarios[draft.scene][0],scene:draft.scene,status:'待审批',date:'12/05 10:'+String(serial%60).padStart(2,'0'),owner:'Jerry',c:draft.c,request:draft.request});dialog.close();openPlans('待审批');toast('已提交审批')}
+function submitPlan(){current().plans.unshift({id:'OP-N'+(++serial),title:M.scenarios[draft.scene][0],scene:draft.scene,status:'待审批',date:'06/05 10:'+String(serial%60).padStart(2,'0'),owner:'Jerry',c:draft.c,request:draft.request});dialog.close();openPlans('待审批');toast('已提交审批')}
 function detail(i,navigate=false){
  if(navigate)openPlans('待审批');
  const p=current().plans[i];

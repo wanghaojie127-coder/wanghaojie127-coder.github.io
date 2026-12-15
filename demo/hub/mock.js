@@ -89,7 +89,7 @@ const HubMock = (() => {
       const running=[12,8,10,6][b], pending=[3,2,1,2][b];
       const make=(title,status,i,scene)=>{
         const c=config(scene);if(status==='运行中'){repair(c,limits[b]);if(title==='未来之旅')c.output=14500}
-        return {id:'OP-'+(26001+b*100+i),title,status,scene,c,owner:['林舟','Jerry','陈一','季宁'][i%4],date:'12/05 '+['09:40','09:25','09:12','08:55'][i%4]};
+        return {id:'OP-'+(26001+b*100+i),title,status,scene,c,owner:['林舟','Jerry','陈一','季宁'][i%4],date:['06/05','06/04','06/03','06/02','06/01'][Math.min(4,Math.floor(i/4))]+' '+['09:40','09:25','09:12','08:55'][i%4]};
       };
       const plans=Array.from({length:pending},(_,i)=>make(scenarios[i][0],'待审批',i,i));
       for(let i=0;i<running;i++) plans.push(make(activities[i],'运行中',pending+i,i===0?1:i===1?2:i%3));

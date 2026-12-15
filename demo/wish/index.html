@@ -2,27 +2,43 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>神像祈愿 · 演示</title>
   <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
   <meta name="description" content="神像祈愿互动演示：积分兑换祈愿石抽奖、阶梯奖励与宝箱兑换。" />
-  <link rel="stylesheet" href="css/wish.css" />
+  <link rel="stylesheet" href="css/wish.css?v=1215h5" />
+  <link rel="stylesheet" href="../stage.css?v=1215h5">
+  <link rel="stylesheet" href="css/scene.css?v=1215h5">
 </head>
-<body>
+<body class="wish">
   <div class="site-chrome" role="banner">
-    <a class="chrome-back" href="../../index.html#work">← 返回项目案例</a>
-    <div class="chrome-title">神像祈愿</div>
-    <div class="chrome-tag">演示数据 · 不可提现</div>
+    <a class="chrome-back" href="../../index.html#games" target="_top"><span aria-hidden="true">‹</span> 项目案例</a>
+    <span class="chrome-tag">演示数据</span>
+    <button type="button" id="soundSwitch" aria-pressed="false" aria-label="音效" title="音效">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg>
+    </button>
     <button type="button" class="chrome-reset" id="btnReset" title="重置演示数据">重置</button>
+    <button type="button" id="btnOps" aria-label="运营视角">运营视角</button>
   </div>
 
   <main class="page">
+    <aside class="game-brief">
+      <span class="game-label">02  /  CELESTIAL SHRINE</span>
+      <h2>神像祈愿</h2>
+      <p>用祈愿石抽取奖励，累积祈愿次数解锁阶梯奖励。收集碎片后，去兑换商城开启宝箱。</p>
+      <div class="game-topic">
+        <h3>调整一次概率，会多花多少成本？</h3>
+        <p>把大奖概率从 0.5% 调到 0.6%，观察单抽期望成本与毛利率的变化。试算只影响沙盘。</p>
+        <button type="button" id="quickOps">打开数值沙盘 <span aria-hidden="true">↗</span></button>
+      </div>
+      <a class="other-game" href="../journey/index.html">切换游戏　未来之旅 →</a>
+    </aside>
     <div class="phone" id="phoneStage">
       <!-- Game header -->
       <header class="game-header">
-        <button type="button" class="icon-btn" id="btnGameBack" aria-label="返回">
+        <a href="../../index.html#games" target="_top" class="icon-btn" id="btnGameBack" aria-label="返回游戏案例">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M15 5L8 12l7 7"/></svg>
-        </button>
+        </a>
         <h1>神像祈愿</h1>
         <button type="button" class="icon-btn bag" id="btnBag" aria-label="背包">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#7ecbff" stroke-width="2" stroke-linecap="round"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>
@@ -31,16 +47,16 @@
       </header>
 
       <!-- Tabs -->
-      <nav class="tabs" role="tablist">
-        <button type="button" class="tab active" data-tab="wish" role="tab" aria-selected="true">
+      <nav class="tabs" aria-label="祈愿活动">
+        <button type="button" class="tab active" data-tab="wish" aria-pressed="true">
           <span class="tab-ico anubis" aria-hidden="true"></span>
           <span class="tab-label">祈愿</span>
         </button>
-        <button type="button" class="tab" data-tab="market" role="tab" aria-selected="false">
+        <button type="button" class="tab" id="btnHistory" aria-haspopup="dialog">
           <span class="tab-ico scales" aria-hidden="true"></span>
-          <span class="tab-label">交易市场</span>
+          <span class="tab-label">祈愿记录</span>
         </button>
-        <button type="button" class="tab" data-tab="shop" role="tab" aria-selected="false">
+        <button type="button" class="tab" data-tab="shop" aria-pressed="false">
           <span class="tab-ico stall" aria-hidden="true"></span>
           <span class="tab-label">兑换商城</span>
         </button>
@@ -49,7 +65,7 @@
       <!-- Wish panel -->
       <section class="panel panel-wish" id="panelWish" data-panel="wish">
         <div class="info-row">
-          <div class="countdown"><span class="clock"></span><span class="nowrap" data-countdown="week">7天 00:00:00</span></div>
+          <div class="countdown"><span class="clock"></span><span class="nowrap" data-countdown="week">4天 11:25:57</span></div>
           <div class="stone-bal">
             <picture>
               <source srcset="assets/wish-stone.webp" type="image/webp" />
@@ -60,9 +76,7 @@
           </div>
         </div>
 
-        <div class="marquee" aria-hidden="true">
-          <div class="marquee-track" id="marqueeTrack"></div>
-        </div>
+        <div id="wishProgress" role="status"></div>
 
         <div class="shrine-wrap" id="shrineWrap">
           <button type="button" class="side-entry milestone" id="btnMilestone" aria-label="阶梯奖励">
@@ -75,6 +89,8 @@
           </button>
 
           <div class="shrine" id="shrine">
+            <div class="orbit" aria-hidden="true"><i></i><i></i></div>
+            <div class="shockwave" aria-hidden="true"></div>
             <div class="shrine-glow" id="shrineGlow"></div>
             <div class="beam" id="beam"></div>
             <picture class="statue">
@@ -97,6 +113,7 @@
           </div>
         </div>
 
+        <div class="pool-heading"><span>祈愿奖池</span><button type="button" id="probability">查看概率　›</button></div>
         <div class="prize-scroller" id="prizeScroller">
           <div class="prize-track" id="prizeTrack"></div>
         </div>
@@ -124,9 +141,6 @@
     </div>
   </main>
 
-  <!-- Floating ops -->
-  <button type="button" class="ops-fab" id="btnOps" aria-label="运营视角">运营</button>
-
   <!-- Overlay root -->
   <div class="overlay hidden" id="overlay" aria-hidden="true"></div>
 
@@ -147,7 +161,8 @@
   </aside>
   <div class="ops-mask hidden" id="opsMask"></div>
 
-  <script src="../week-countdown.js" defer></script>
-  <script src="js/wish.js" defer></script>
+  <script src="../week-countdown.js?v=1215h5"></script>
+  <script src="../stage.js?v=1215h5"></script>
+  <script src="js/wish.js?v=1215h5" defer></script>
 </body>
 </html>

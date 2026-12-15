@@ -20,7 +20,7 @@
 
   const STORAGE_KEY = 'haojie-wish-demo-v1';
   const STONE_RATE = 1000; // 1 祈愿石 = 1000 演示积分
-  const REDEEM_BATCH = 99; // one order in the stepper; not a daily cap
+  const REDEEM_BATCH = 99;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /** @type {Array<{id:string,name:string,qty:number,p:number,rarity:'blue'|'purple'|'gold',icon:string,kind:string,unit:number}>} */
@@ -45,7 +45,7 @@
 
   const CHESTS = [
     {
-      id: 'bronze', name: '青铜宝箱', art: 'chest-bronze',
+      id: 'bronze', name: '青铜宝箱',
       costType: 'chestFrag', cost: 10,
       preview: [{ icon: 'icon-points', label: '300' }, { icon: 'icon-chest-frag', label: '2' }, { icon: 'icon-dog-frag', label: '1' }],
       drops: [
@@ -55,7 +55,7 @@
       ],
     },
     {
-      id: 'silver', name: '白银宝箱', art: 'chest-silver',
+      id: 'silver', name: '白银宝箱',
       costType: 'chestFrag', cost: 80,
       preview: [{ icon: 'icon-points', label: '1200' }, { icon: 'icon-chest-frag', label: '8' }, { icon: 'icon-dog-frag', label: '3' }],
       drops: [
@@ -65,7 +65,7 @@
       ],
     },
     {
-      id: 'gold', name: '黄金宝箱', art: 'chest-gold',
+      id: 'gold', name: '黄金宝箱',
       costType: 'chestFrag', cost: 1000,
       preview: [{ icon: 'icon-points', label: '8000' }, { icon: 'icon-chest-frag', label: '40' }, { icon: 'icon-dog-frag', label: '12' }],
       drops: [
@@ -75,7 +75,7 @@
       ],
     },
     {
-      id: 'wardog', name: '战犬宝箱', art: 'chest-wardog',
+      id: 'wardog', name: '战犬宝箱',
       costType: 'dogFrag', cost: 100,
       preview: [{ icon: 'icon-wardog', label: '1' }, { icon: 'icon-points', label: '5000' }, { icon: 'icon-dog-frag', label: '20' }],
       drops: [
@@ -84,17 +84,6 @@
         { w: 15, grant: { dogFrag: 30 } },
       ],
     },
-  ];
-
-  const MARQUEE = [
-    '幸运星啊啊 抽中了【战犬】！',
-    '旺财本旺 抽中了【战犬碎片×5】',
-    'JerryDemo 抽中了【宝箱碎片×19】',
-    '青石夜行 抽中了【自动合成周卡】',
-    '小爪爪_ 抽中了【战犬碎片×3】',
-    '像素胡狼 抽中了【演示积分×300】',
-    '夜航员7 抽中了【宝箱碎片×9】',
-    '沙盒玩家 抽中了【战犬】！',
   ];
 
   function defaultState() {
@@ -107,7 +96,7 @@
       weekcard: 0,
       pulls: 0,
       claimed: {}, // need -> true
-      skipAnim: false,
+      history: [],
     };
   }
 
@@ -139,13 +128,11 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
-      const data = { ...defaultState(), ...JSON.parse(raw) };
-      delete data.dailyRedeemed;
-      return data;
+      return { ...defaultState(), ...JSON.parse(raw) };
     } catch { return null; }
   }
   function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* In-memory demo when storage is blocked. */ }
   }
 
   function toast(msg) {
@@ -179,7 +166,9 @@
     return MILESTONES[MILESTONES.length - 1].need;
   }
 
+  const balanceFrames = new WeakMap();
   function animateNumber(el, to, ms = 420) {
+    cancelAnimationFrame(balanceFrames.get(el));
     const from = Number(String(el.textContent).replace(/[^\d-]/g, '')) || 0;
     if (from === to) { el.textContent = String(to); return; }
     if (reduceMotion) { el.textContent = String(to); return; }
@@ -188,9 +177,9 @@
       const k = Math.min(1, (t - t0) / ms);
       const eased = 1 - Math.pow(1 - k, 3);
       el.textContent = String(Math.round(from + (to - from) * eased));
-      if (k < 1) requestAnimationFrame(frame);
+      if (k < 1) balanceFrames.set(el,requestAnimationFrame(frame));
     }
-    requestAnimationFrame(frame);
+    balanceFrames.set(el,requestAnimationFrame(frame));
   }
 
   function renderBalances() {
@@ -200,30 +189,96 @@
     if (sc) animateNumber(sc, state.chestFrag);
     if (sd) animateNumber(sd, state.dogFrag);
     const need = nextMilestoneNeed(state.pulls);
+    const canClaim = MILESTONES.some(m => state.pulls >= m.need && !state.claimed[m.need]);
+    $('#btnMilestone').classList.toggle('ready',canClaim);
+    $('#wishProgress').textContent = canClaim ? '已达成目标 · 点击左侧宝箱领取奖励' :
+      state.pulls < need ? '再祈愿 ' + (need - state.pulls) + ' 次，领取阶梯奖励' : '已领取所有阶梯奖励';
     $('#mileProgress').textContent = `${state.pulls}/${need}`;
   }
 
-  function buildMarquee() {
-    const track = $('#marqueeTrack');
-    const items = [...MARQUEE, ...MARQUEE].map((t) => `<span>${t}</span>`).join('');
-    track.innerHTML = items;
+  function openHistory() {
+    const draws = state.history.slice().reverse().map((id, i) => {
+      const p = PRIZES.find(prize => prize.id === id);
+      if (!p) return '';
+      return `<li><small>第 ${state.pulls-i} 次</small>
+        <img src="${asset(p.icon)}" alt=""><span>${p.name}</span><b>×${p.qty}</b></li>`;
+    }).join('');
+    showDialog(`
+      <div class="dialog" role="dialog" aria-modal="true">
+        <div class="dialog-banner">祈愿记录</div>
+        <button type="button" class="dialog-x" data-close>×</button>
+        <p class="history-note">${draws ? '本机最近 30 次祈愿 · 共祈愿 ' + state.pulls + ' 次' : '还没有记录，祈愿后可在这里查看奖励。'}</p>
+        <ol class="history-list">${draws}</ol>
+      </div>`);
   }
 
   function buildPrizeTrack() {
     const track = $('#prizeTrack');
     track.innerHTML = PRIZES.map((p) => `
-      <div class="prize-card ${p.id === 'wardog' ? 'hl' : ''}" title="${p.name}">
-        <img src="${asset(p.icon)}" alt="${p.name}" />
+      <button type="button" class="prize-card ${p.rarity}" title="${p.name}" aria-label="查看${p.name} ×${p.qty} 概率">
+        <img src="${asset(p.icon)}" alt="" />
         <span class="qty">×${p.qty}</span>
-      </div>
-    `).join('');
+      </button>`).join('');
+    $$('.prize-card',track).forEach((button,i) => {
+      const p = PRIZES[i];
+      button.onclick = () => toast(`${p.name} ×${p.qty}　概率 ${Number((p.p * 100).toFixed(2))}%`);
+    });
+  }
+
+  // Built from independent surfaces so the lid can lift away from the base.
+  let artId = 0;
+  function chestArt(type) {
+    const [edge, trim, enamel, shade, stone] = {
+      bronze: ['#ffe6a1', '#c87539', '#aa5d3a', '#481d23', '#57f4ec'],
+      silver: ['#fbffff', '#819ed1', '#4089bf', '#102954', '#b586ff'],
+      gold: ['#fff6a7', '#f6a026', '#e05247', '#62183c', '#ff647c'],
+      wardog: ['#fff5be', '#dc9746', '#374584', '#151335', '#2de0fb'],
+    }[type];
+    const uid = 'loot-' + (++artId);
+    const gilt = 'url(#'+uid+'-edge)';
+    const face = 'url(#'+uid+'-face)';
+    return `<svg class="art" viewBox="0 0 120 108" aria-hidden="true" fill="none">
+      <defs>
+        <linearGradient id="${uid}-edge" x1=".5" y1="0" x2=".5" y2="1">
+          <stop stop-color="white"/><stop offset=".16" stop-color="${edge}"/><stop offset=".46" stop-color="${trim}"/><stop offset=".78" stop-color="${edge}"/><stop offset="1" stop-color="${trim}"/>
+        </linearGradient>
+        <linearGradient id="${uid}-face" x1="0" y1="0" x2=".15" y2="1">
+          <stop stop-color="${enamel}"/><stop offset=".8" stop-color="${shade}"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="60" cy="93" rx="50" ry="7" fill="#0c061c" opacity=".5"/>
+      <g stroke="#1b122c" stroke-width="2" stroke-linejoin="round">
+        <rect x="12" y="50" width="96" height="43" rx="7" fill="${gilt}"/>
+        <path d="M19 58h82v27H19z" fill="${face}"/>
+        <rect x="24" y="55" width="9" height="35" rx="3" fill="${gilt}"/>
+        <rect x="87" y="55" width="9" height="35" rx="3" fill="${gilt}"/>
+        <path d="m33 67 14 4 8 12H45L33 74Zm54 0-14 4-8 12h10l12-9Z" fill="${trim}" stroke="none" opacity=".7"/>
+        <path d="M14 54h92" stroke="#180f25" stroke-width="9"/>
+        <g class="chest-light" stroke="none" fill="#fff6c9">
+          <path d="m19 53-6-34 21 21 1-28 21 24L63 1l8 32 18-20-4 26 26-21-10 35Z" opacity=".78"/>
+          <path d="M15 51h90v5H15z"/>
+        </g>
+        <g class="chest-lid">
+          <path d="M10 51V38q0-20 20-20h60q20 0 20 20v13Z" fill="${gilt}"/>
+          <path d="M16 45v-7q0-14 15-14h58q15 0 15 14v7Z" fill="${face}"/>
+          <path d="M30 29h60" stroke="${edge}" opacity=".5" stroke-linecap="round"/>
+          <path d="M22 48v-9q0-16 10-21h9q-9 6-9 21v9Zm76 0v-9q0-16-10-21h-9q9 6 9 21v9Z" fill="${gilt}"/>
+          <rect x="8" y="45" width="104" height="11" rx="4" fill="${gilt}"/>
+          <path d="m60 33 19 17-5 16-14 11-14-11-5-16Z" fill="${gilt}"/>
+          <path d="m60 40 12 12-12 16-12-16Z" fill="${stone}"/>
+          <path d="m60 42-10 10 10 2 10-2Z" stroke="none" fill="white" opacity=".55"/>
+          <path d="M60 54v11l10-13Z" stroke="none" fill="#14063d" opacity=".44"/>
+          <path d="M92 10l2 8 7 2-7 2-2 8-2-8-7-2 7-2Z" fill="white" stroke="none"/>
+        </g>
+      </g>
+    </svg>`;
   }
 
   function buildShop() {
     const grid = $('#shopGrid');
     grid.innerHTML = CHESTS.map((c) => `
       <article class="shop-card" data-chest="${c.id}">
-        <img class="art" src="${asset(c.art)}" alt="${c.name}" />
+        ${chestArt(c.id)}
         <h3>${c.name}</h3>
         <div class="shop-rewards">
           ${c.preview.map((r) => `
@@ -239,14 +294,10 @@
   }
 
   function setTab(name) {
-    if (name === 'market') {
-      toast('演示版未开放');
-      return;
-    }
-    $$('.tab').forEach((t) => {
+    $$('.tab[data-tab]').forEach((t) => {
       const on = t.dataset.tab === name;
       t.classList.toggle('active', on);
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     $('#panelWish').classList.toggle('hidden', name !== 'wish');
     $('#panelShop').classList.toggle('hidden', name !== 'shop');
@@ -271,6 +322,10 @@
     const root = $('#modalRoot');
     root.innerHTML = html;
     const dlg = root.querySelector('.dialog');
+    dlg.setAttribute('aria-label', dlg.querySelector('.dialog-banner,.redeem-title')?.textContent || '祈愿活动');
+    const close = dlg.querySelector('.dialog-x');
+    close.setAttribute('aria-label','关闭');
+    close.focus({preventScroll:true});
     root.querySelectorAll('[data-close]').forEach((b) => {
       b.addEventListener('click', () => dismissDialog());
     });
@@ -280,9 +335,10 @@
   function dismissDialog() {
     const dlg = $('#modalRoot .dialog');
     if (!dlg) { clearModals(); return; }
+    if (dlg.inert || dlg.classList.contains('out')) return;
     if (reduceMotion) { clearModals(); return; }
     dlg.classList.add('out');
-    setTimeout(clearModals, 180);
+    setTimeout(() => { if (dlg.isConnected) clearModals(); }, 180);
   }
 
   function openRedeem() {
@@ -380,7 +436,7 @@
         <div class="dialog-banner">玩法说明</div>
         <button type="button" class="dialog-x" data-close>×</button>
         <div class="playbook-body">
-          <p>消耗祈愿石进行祈愿。1 祈愿石 = 单抽，10 祈愿石 = 十连。祈愿石可由演示积分兑换（1 石 = 1000 演示积分）。演示积分无限，不会因积分不足而无法兑换或祈愿。</p>
+          <p>消耗祈愿石进行祈愿。1 祈愿石 = 单抽，10 祈愿石 = 十连。祈愿石可由演示积分兑换（1 石 = 1000 演示积分，演示积分无限，不限每日兑换次数）。</p>
           <p>累计祈愿次数可领取阶梯奖励；宝箱碎片 / 战犬碎片可在兑换商城开启宝箱。</p>
           <p><b>概率公示</b>（合计 100%；本演示无保底）：</p>
           <table>
@@ -394,7 +450,7 @@
 
   function openBag() {
     const items = [
-      { name: '演示积分', kind: 'points', count: '∞' },
+      { name: '演示积分', kind: 'points', count: state.points },
       { name: '祈愿石', kind: 'stones', count: state.stones },
       { name: '宝箱碎片', kind: 'chestFrag', count: state.chestFrag },
       { name: '战犬碎片', kind: 'dogFrag', count: state.dogFrag },
@@ -410,7 +466,7 @@
             <div class="bag-item">
               <img src="${asset(iconForKind(it.kind))}" alt="" />
               <div class="n">${it.name}</div>
-              <div class="c">${it.kind === 'points' ? it.count : '×' + it.count}</div>
+              <div class="c">×${it.count}</div>
             </div>`).join('')}
         </div>
       </div>
@@ -461,125 +517,99 @@
     return new Promise((r) => setTimeout(r, ms));
   }
 
-  async function playWishFx() {
+  // Only the visual layer is animated. The entire draw has already been
+  // settled and saved before playback, even if the visitor leaves mid-animation.
+  async function playWishFx(n) {
+    gameStage.play([293.66, 440, 587.33, 880], .34, .13);
+    if (reduceMotion) return;
     const shrine = $('#shrine');
-    const stage = $('#phoneStage');
+    const host = $('#sparkles');
+    const count = n > 1 ? 28 : 16;
+    const particles = [];
     shrine.classList.add('charging');
-    await wait(380);
-    shrine.classList.add('shake');
-    stage.style.transform = '';
-    await wait(360);
-    shrine.classList.remove('charging', 'shake');
+    if (host.animate) {
+      const r = shrine.clientWidth;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('i');
+        star.className = 'mote';
+        const angle = i * (Math.PI * 2 / count);
+        const radius = r * (.45 + .18 * Math.random());
+        const path = Array.from({ length: 12 }, (_, k) => {
+          const t = k / 11, a = angle + 1.85 * t, d = radius * (1 - t);
+          return {
+            transform: `translate3d(${Math.cos(a) * d}px,${Math.sin(a)*d + r * .32 * (1-t)}px,0) scale(${.5 + t})`,
+            opacity: Math.min(1, t * 6)
+          };
+        });
+        host.appendChild(star);
+        star.animate(path, { delay: i % 6 * 25, duration: 535, easing: 'cubic-bezier(.46,.05,.8,.7)', fill: 'both' });
+        particles.push(star);
+      }
+    }
+    await wait(655);
+    particles.forEach(star => star.remove());
+    shrine.classList.add('radiant');
+    gameStage.play([880, 1174.66, 1479.98], .38, .065);
+    await wait(305);
+    shrine.classList.remove('charging', 'radiant');
   }
 
   function showRewardPopup(items) {
-    return new Promise((resolve) => {
-      const layer = document.createElement('div');
+    return new Promise(resolve => {
+      const layer = document.createElement('dialog');
       layer.className = 'reward-pop';
-      const colors = ['#ff7ab8', '#9dff9a', '#9ad0ff', '#ffd56a', '#d2a6ff'];
-      const confetti = Array.from({ length: 36 }, (_, i) => {
-        const left = Math.random() * 100;
-        const delay = Math.random() * 0.4;
-        const dur = 1.4 + Math.random() * 1.2;
-        const c = colors[i % colors.length];
-        return `<i style="left:${left}%;background:${c};animation-duration:${dur}s;animation-delay:${delay}s"></i>`;
-      }).join('');
-      let body;
-      if (items.length === 1) {
-        const it = items[0];
-        body = `
-          <div class="reward-banner">获得奖励</div>
-          <div class="reward-item">
-            <img src="${asset(it.icon)}" alt="${it.name}" />
-            <span class="qty">${it.qty}</span>
-          </div>`;
-      } else {
-        body = `
-          <div class="reward-banner">获得奖励</div>
-          <div class="reward-multi">
-            ${items.map((it, i) => `
-              <div class="cell" style="animation-delay:${i * 0.05}s">
-                <img src="${asset(it.icon)}" alt="" />
-                <b>${it.qty}</b>
+      layer.setAttribute('aria-labelledby', 'lootTitle');
+      layer.innerHTML = `
+        <div class="loot">
+          <div class="loot-sigil" aria-hidden="true"><i></i></div>
+          <h2 id="lootTitle">获得奖励</h2>
+          <div class="reward-grid ${items.length === 1 ? 'solo' : ''}" style="--cols:${Math.min(5,items.length)}">
+            ${items.map((it,i) => `
+              <div class="reward-tile ${it.rarity}" style="--delay:${i * 55}ms">
+                <img src="${asset(it.icon)}" alt="">
+                <b>×${it.qty}</b><span>${it.name}</span>
               </div>`).join('')}
-          </div>`;
-      }
-      layer.innerHTML = `<div class="confetti">${confetti}</div>${body}<div class="reward-hint">点击屏幕任意区域继续</div>`;
+          </div>
+          <button class="accept-loot" type="button" autofocus>收下奖励</button>
+        </div>`;
       document.body.appendChild(layer);
       const done = () => {
         layer.remove();
         resolve();
       };
-      layer.addEventListener('click', done, { once: true });
-      if (reduceMotion) setTimeout(done, 50);
-    });
-  }
-
-  function showReveal(prizes) {
-    return new Promise(async (resolve) => {
-      if (reduceMotion) {
-        await showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
-        resolve();
-        return;
-      }
-      const layer = document.createElement('div');
-      layer.className = 'reveal-layer';
-      const multi = prizes.length > 1;
-      layer.innerHTML = `<div class="reveal-cards">${prizes.map((p, i) => `
-        <div class="flip-card ${multi ? '' : 'single'} r-${p.rarity}" data-i="${i}">
-          <div class="flip-inner">
-            <div class="flip-face flip-back"></div>
-            <div class="flip-face flip-front">
-              <img src="${asset(p.icon)}" alt="${p.name}" />
-              <span class="qty">×${p.qty}</span>
-            </div>
-          </div>
-        </div>`).join('')}</div>`;
-      document.body.appendChild(layer);
-      const cards = $$('.flip-card', layer);
-      for (let i = 0; i < cards.length; i++) {
-        await wait(multi ? 120 : 80);
-        cards[i].classList.add('show');
-        if (prizes[i].rarity === 'gold') {
-          const flash = document.createElement('div');
-          flash.className = 'gold-flash';
-          document.body.appendChild(flash);
-          await wait(400);
-          flash.remove();
-        }
-      }
-      await wait(500);
-      layer.remove();
-      await showRewardPopup(prizes.map((p) => ({ name: p.name, qty: p.qty, icon: p.icon, rarity: p.rarity })));
-      resolve();
+      layer.addEventListener('close', done, {once: true});
+      layer.addEventListener('click', () => layer.close ? layer.close() : done(), {once: true});
+      if (layer.showModal) layer.showModal();
+      else layer.setAttribute('open','');
+      if (items.some(it => it.rarity === 'gold')) gameStage.play([587,740,880,1175,1480], .38);
     });
   }
 
   async function doWish(n) {
     if (busy) return;
-    if (state.stones < n) { toast('祈愿石不足，请先兑换'); return; }
+    if (state.stones < n) { toast('祈愿石不足，点击余额旁的 + 号兑换'); return; }
     busy = true;
-    const btn = n === 1 ? $('#btnWish1') : $('#btnWish10');
-    btn.classList.add('pressed');
-    await wait(90);
-    btn.classList.remove('pressed');
-
-    state.stones -= n;
-    const got = [];
-    for (let i = 0; i < n; i++) {
-      const p = rollPrize();
-      got.push(p);
-      applyGrant(prizeToGrant(p));
+    const stage = $('#phoneStage');
+    const trigger = n === 1 ? $('#btnWish1') : $('#btnWish10');
+    const locked = [stage, $('.site-chrome'), $('.game-brief')];
+    locked.forEach(el => { el.inert = true; });
+    stage.setAttribute('aria-busy', 'true');
+    try {
+      state.stones -= n;
+      const got = Array.from({length:n}, () => rollPrize());
+      got.forEach(prize => applyGrant(prizeToGrant(prize)));
+      state.pulls += n;
+      state.history = [...state.history, ...got.map(p => p.id)].slice(-30);
+      save();
+      renderBalances();
+      await playWishFx(n);
+      await showRewardPopup(got);
+    } finally {
+      stage.removeAttribute('aria-busy');
+      locked.forEach(el => { el.inert = false; });
+      busy = false;
+      trigger.focus({preventScroll:true});
     }
-    state.pulls += n;
-    save();
-    renderBalances();
-
-    if (!reduceMotion) {
-      await playWishFx();
-    }
-    await showReveal(got);
-    busy = false;
   }
 
   function weightedDrop(drops) {
@@ -600,7 +630,7 @@
         <div class="dialog-banner">开启确认</div>
         <button type="button" class="dialog-x" data-close>×</button>
         <div class="confirm-body">
-          <img src="${asset(chest.art)}" alt="" style="width:96px;height:96px;margin:0 auto 8px;object-fit:contain" />
+          ${chestArt(chest.id)}
           <div>开启【${chest.name}】？</div>
           <div>消耗 <b>${chest.cost}</b> ${unit}（拥有 ${have}）</div>
         </div>
@@ -611,16 +641,25 @@
       </div>
     `);
     $('#confirmOpen').onclick = async () => {
+      if (busy) return;
       const haveNow = chest.costType === 'dogFrag' ? state.dogFrag : state.chestFrag;
       if (haveNow < chest.cost) { toast(`${unit}不足`); return; }
+      busy = true;
+      const dialog = $('#modalRoot .dialog');
+      dialog.inert = true;
+      dialog.classList.add('unlocking');
       if (chest.costType === 'dogFrag') state.dogFrag -= chest.cost;
       else state.chestFrag -= chest.cost;
       const grant = weightedDrop(chest.drops);
       applyGrant(grant);
       save();
       renderBalances();
-      dismissDialog();
-      await showRewardPopup(grantToItems(grant));
+      try {
+        gameStage.play([330,440,659,988],.21,.11);
+        await wait(620);
+        clearModals();
+        await showRewardPopup(grantToItems(grant));
+      } finally { busy = false; }
     };
   }
 
@@ -630,14 +669,12 @@
   }
 
   function expectedValue() {
-    return PRIZES.reduce((s, p) => {
-      const prob = Number(ops.probs[p.id]) / 100;
-      const unit = Number(ops.units[p.id]);
-      // unit is per fragment / item; qty multiplies
-      const value = unit * (p.kind === 'points' ? p.qty : p.qty);
-      // for points unit=1 so value=qty; for frags unit is per piece
-      return s + prob * (p.kind === 'points' ? Number(ops.units[p.id]) * p.qty : Number(ops.units[p.id]) * p.qty);
-    }, 0);
+    return PRIZES.reduce((total, prize) =>
+      total + ops.probs[prize.id] / 100 * ops.units[prize.id] * prize.qty, 0);
+  }
+
+  function validDistribution() {
+    return Object.values(ops.probs).every(p => p >= 0 && p <= 100) && Math.abs(sumProb() - 100) < .00001;
   }
 
   function computeOps() {
@@ -658,10 +695,9 @@
     // per-account daily profit cap (approx EV*ppu - cost*ppu)
     const accountProfit = (ev - cost) * ppu;
     const accCap = Number(ops.accountProfitCap) || 1;
-    const accRatio = Math.abs(accountProfit) / Math.max(1, accCap);
+    const accRatio = Math.max(0, accountProfit) / Math.max(1, accCap);
 
-    // 50-pull profit band approx using relative std — demo heuristic
-    // Use poisson-like variance proxy: show if mean profit of 50 pulls outside -80%~+80% of spend
+    // Compare expected net gains over 50 draws with total player spend.
     const spend50 = cost * 50;
     const meanProfit50 = (ev - cost) * 50;
     const band = spend50 > 0 ? meanProfit50 / spend50 : 0;
@@ -681,11 +717,9 @@
     if (margin < 0) rule6 = 'red';
     else if (margin < 0.15) rule6 = 'yellow';
 
-    // Rule 7 概率与保底：合计 100%；本演示无保底 → 只要合计≈100% 即为绿，否则红
+    // A valid distribution still carries a warning because there is no pity mechanic.
     const ps = sumProb();
-    let rule7 = Math.abs(ps - 100) < 0.05 ? 'green' : 'red';
-    // 无保底时标黄提示（仍可玩）
-    if (rule7 === 'green') rule7 = 'yellow'; // 无保底可达性 → 黄
+    const rule7 = validDistribution() ? 'yellow' : 'red';
 
     return {
       cost, ev, dailySpend, dailyGrant, profitRate, grantRatio, accRatio, band, bandOk,
@@ -700,10 +734,10 @@
     const fmtInt = (n) => Math.round(n).toLocaleString('zh-CN');
     el.innerHTML = `
       <div class="ops-section">
-        <h3>实时输出</h3>
+        <h3>奖池测算 · 演示积分</h3>
         <div class="ops-kpi">
-          <div class="k"><span>单抽期望成本</span><b>${fmtInt(c.cost)}</b></div>
-          <div class="k"><span>单抽期望发放</span><b>${fmtInt(c.ev)}</b></div>
+          <div class="k"><span>单抽消耗积分</span><b>${fmtInt(c.cost)}</b></div>
+          <div class="k"><span>单抽期望成本</span><b>${c.ev.toLocaleString("zh-CN",{maximumFractionDigits:2})}</b></div>
           <div class="k"><span>概率合计</span><b>${c.ps.toFixed(2)}%</b></div>
           <div class="k"><span>日消耗积分</span><b>${fmtInt(c.dailySpend)}</b></div>
           <div class="k"><span>日发放价值</span><b>${fmtInt(c.dailyGrant)}</b></div>
@@ -717,16 +751,16 @@
           <span class="rule-pill ${c.rule6}">规则6 活动毛利</span>
           <span class="rule-pill ${c.rule7}">规则7 概率与保底</span>
         </div>
-        <div class="preset-note">大奖占 EV ${(c.jackpotShare * 100).toFixed(1)}%；毛利 ${(c.margin * 100).toFixed(1)}%；本演示无保底，规则7 以黄灯提示。</div>
+        <div class="preset-note">大奖占预计发放价值的 ${(c.jackpotShare * 100).toFixed(1)}%，毛利率 ${(c.margin * 100).toFixed(1)}%。${c.rule7 === 'red' ? '请将各奖项概率调整至合计 100%，当前测算仅供调试。' : '奖池未设保底，规则 7 亮黄灯。'}</div>
       </div>
       <div class="ops-section">
         <h3>风控条（演示）</h3>
         <div>日发放 / 上限 ${(c.grantRatio * 100).toFixed(1)}%</div>
         <div class="risk-bar ${c.grantRatio > 1 ? 'over' : ''}"><i style="width:${Math.min(100, c.grantRatio * 100)}%"></i></div>
-        <div>单号日盈利 / 上限 ${fmtInt(Math.abs(c.accountProfit))} / ${fmtInt(ops.accountProfitCap)}</div>
+        <div>单号日均净收益 / 盈利上限 ${fmtInt(c.accountProfit)} / ${fmtInt(ops.accountProfitCap)}</div>
         <div class="risk-bar ${c.accRatio > 1 ? 'over' : ''}"><i style="width:${Math.min(100, c.accRatio * 100)}%"></i></div>
-        <div>50 抽盈亏相对花费：${(c.band * 100).toFixed(1)}%（目标区间 −80%～+80%） ${c.bandOk ? '达标' : '超限'}</div>
-        <div class="risk-bar ${c.bandOk ? '' : 'over'}"><i style="width:${Math.min(100, Math.abs(c.band) / 0.8 * 50)}%"></i></div>
+        <div>50 抽预计盈亏率 ${(c.band * 100).toFixed(1)}%（目标区间 −80%～+80%） ${c.bandOk ? '达标' : '超限'}</div>
+        <div class="risk-bar ${c.bandOk ? '' : 'over'}"><i style="width:${Math.min(100, Math.abs(c.band) / 0.8 * 100)}%"></i></div>
       </div>
     `;
   }
@@ -734,8 +768,8 @@
   function runOpsSim() {
     const table = PRIZES.map((p) => ({ ...p, p: Number(ops.probs[p.id]) / 100 }));
     const sum = table.reduce((s, p) => s + p.p, 0);
-    if (Math.abs(sum - 1) > 0.02) {
-      toast('请先把概率调到合计约 100% 再模拟');
+    if (!validDistribution()) {
+      toast('请先把概率调到合计 100% 再模拟');
       return;
     }
     table.forEach((p) => { p.p = p.p / sum; });
@@ -745,7 +779,7 @@
       const got = rollPrize(table);
       counts[got.id]++;
     }
-    const lines = ['N=1000  实际%  公示%  误差pp'];
+    const lines = ['模拟 1,000 抽　实际%　设定%　偏差（百分点）'];
     let maxAbs = 0;
     table.forEach((p) => {
       const actual = counts[p.id] / N * 100;
@@ -754,7 +788,7 @@
       maxAbs = Math.max(maxAbs, Math.abs(diff));
       lines.push(`${p.name}×${p.qty}  ${actual.toFixed(1)}  ${expect.toFixed(1)}  ${diff >= 0 ? '+' : ''}${diff.toFixed(1)}`);
     });
-    lines.push(`最大绝对误差 ${maxAbs.toFixed(2)} pp （验收 ±1.5）`);
+    lines.push(`最大绝对误差 ${maxAbs.toFixed(2)} 个百分点`);
     const box = $('#simBox');
     box.classList.remove('hidden');
     box.textContent = lines.join('\n');
@@ -773,7 +807,11 @@
       </div>`).join('');
 
     body.innerHTML = `
-      <p class="ops-hint">改下方参数，上方期望成本与风控灯即时更新。</p>
+      <div class="ops-quick">
+        <button type="button" id="boostJackpot">试算大奖概率 0.6%</button>
+        <button type="button" id="restoreOps">恢复默认</button>
+      </div>
+      <p class="ops-hint">试算将战犬概率调到 0.6%，相应减少积分奖概率。只计算直接抽奖的发放成本，玩家端概率保持不变。</p>
       <div class="ops-section">
         <h3>可编辑参数</h3>
         ${probRows}
@@ -791,14 +829,28 @@
       </div>
     `;
 
+    $$('.ops-row',body).forEach((row,i) => {
+      const input = row.querySelector('input');
+      input.id = 'wish-param-' + i;
+      row.querySelector('label').htmlFor = input.id;
+      input.min = ['dailyGrantCap', 'accountProfitCap', 'stoneCost'].includes(input.dataset.ops) ? 1 : 0;
+      if (input.dataset.prob) input.max = 100;
+      if (input.dataset.ops === 'participate') input.max = 1;
+    });
     if (!body.dataset.bound) {
       body.dataset.bound = '1';
+      body.addEventListener('change', e => {
+        const inp = e.target;
+        if (inp.matches('input') && !inp.value) inp.value = inp.min;
+      });
       body.addEventListener('input', (e) => {
         const inp = e.target;
         if (!inp || !inp.matches || !inp.matches('input')) return;
-        if (inp.dataset.prob) ops.probs[inp.dataset.prob] = Number(inp.value);
-        else if (inp.dataset.unit) ops.units[inp.dataset.unit] = Number(inp.value);
-        else if (inp.dataset.ops) ops[inp.dataset.ops] = Number(inp.value);
+        const value = Math.max(Number(inp.min),Math.min(Number(inp.max || Infinity),Number(inp.value)));
+        if (inp.value && value !== Number(inp.value)) inp.value = value;
+        if (inp.dataset.prob) ops.probs[inp.dataset.prob] = value;
+        else if (inp.dataset.unit) ops.units[inp.dataset.unit] = value;
+        else if (inp.dataset.ops) ops[inp.dataset.ops] = value;
         else return;
         const box = body.querySelector('#simBox');
         if (box) {
@@ -809,6 +861,20 @@
       });
       body.addEventListener('click', (e) => {
         if (e.target.closest('#btnSim')) runOpsSim();
+        if (e.target.closest('#boostJackpot')) {
+          const newPoints = +(ops.probs.pts + ops.probs.wardog - .6).toFixed(4);
+          if (!validDistribution() || newPoints < 0) {
+            toast('请先恢复默认概率再试算');
+            return;
+          }
+          ops.probs.wardog = .6;
+          ops.probs.pts = newPoints;
+          renderOps();
+        }
+        if (e.target.closest('#restoreOps')) {
+          ops = defaultOps();
+          renderOps();
+        }
       });
     }
   }
@@ -816,6 +882,7 @@
   function renderOps() {
     renderOpsSummary();
     renderOpsForm();
+    $('#opsSummary').scrollTop = 0;
   }
 
   function openOps() {
@@ -833,15 +900,20 @@
   function spawnSparkles() {
     if (reduceMotion) return;
     const host = $('#sparkles');
-    const s = document.createElement('span');
-    s.className = 'spark';
-    s.style.left = `${35 + Math.random() * 30}%`;
-    s.style.top = `${62 + Math.random() * 12}%`;
-    host.appendChild(s);
-    setTimeout(() => s.remove(), 900);
+    for (let i = 0; i < 15; i++) {
+      const spark = document.createElement('i');
+      spark.className = 'spark';
+      spark.style.left = (i % 2 ? -7 : 81) + Math.random() * 23 + '%';
+      spark.style.top = 18 + Math.random() * 81 + '%';
+      spark.style.animationDelay = -Math.random() * 4 + 's';
+      spark.style.animationDuration = 2 + Math.random() * 2 + 's';
+      host.appendChild(spark);
+    }
   }
 
   function resetAll() {
+    if (busy) return;
+    ops = defaultOps();
     state = defaultState();
     save();
     renderBalances();
@@ -849,15 +921,16 @@
   }
 
   function bind() {
-    $$('.tab').forEach((t) => t.addEventListener('click', () => setTab(t.dataset.tab)));
+    $$('.tab[data-tab]').forEach((t) => t.addEventListener('click', () => setTab(t.dataset.tab)));
     $('#btnRedeem').onclick = openRedeem;
     $('#btnMilestone').onclick = openMilestone;
     $('#btnPlaybook').onclick = openPlaybook;
+    $('#probability').onclick = openPlaybook;
+    $('#btnHistory').onclick = openHistory;
     $('#btnBag').onclick = openBag;
     $('#btnWish1').onclick = () => doWish(1);
     $('#btnWish10').onclick = () => doWish(10);
     $('#btnReset').onclick = resetAll;
-    $('#btnGameBack').onclick = () => { location.href = '../../index.html'; };
     $('#btnOps').onclick = openOps;
     $('#opsClose').onclick = closeOps;
     $('#opsMask').onclick = closeOps;
@@ -868,16 +941,22 @@
       const chest = CHESTS.find((c) => c.id === b.dataset.open);
       if (chest) openChestConfirm(chest);
     });
-    setInterval(spawnSparkles, 2200);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || $('.reward-pop')) return;
+      if ($('.dialog')) dismissDialog();
+      else if ($('#opsDrawer').classList.contains('open')) closeOps();
+    });
   }
 
   function init() {
     // normalize prize probs sum check
     const s = PRIZES.reduce((a, p) => a + p.p, 0);
     if (Math.abs(s - 1) > 1e-6) console.warn('prize sum', s);
-    buildMarquee();
+    spawnSparkles();
     buildPrizeTrack();
     buildShop();
+    $('.chest-ico').innerHTML = chestArt('gold');
+    $('#stoneBal').textContent = state.stones;
     renderBalances();
     bind();
   }

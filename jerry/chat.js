@@ -12,47 +12,49 @@
  */
 const CHAT_ENDPOINT = null;
 
+const siteRoot = new URL("../", document.currentScript.src);
+const siteUrl = path => new URL(path, siteRoot).href;
 const STICKERS = {
-  hi: { label: "Hi", file: "/jerry/stickers/hi.png" },
-  why: { label: "为什么", file: "/jerry/stickers/why.png" },
-  "for-you": { label: "给你", file: "/jerry/stickers/for-you.png" },
-  wow: { label: "哇哦", file: "/jerry/stickers/wow.png" },
-  bang: { label: "棒棒", file: "/jerry/stickers/bang.png" },
-  ok: { label: "OK", file: "/jerry/stickers/ok.png" },
-  takeoff: { label: "起飞", file: "/jerry/stickers/takeoff.png" },
-  "thanks-boss": { label: "谢谢老板", file: "/jerry/stickers/thanks-boss.png" },
-  happy: { label: "嗨森", file: "/jerry/stickers/happy.png" },
-  fighting: { label: "加油", file: "/jerry/stickers/fighting.png" },
-  congrats: { label: "恭喜恭喜", file: "/jerry/stickers/congrats.png" },
-  angry: { label: "生气", file: "/jerry/stickers/angry.png" },
-  emo: { label: "emo", file: "/jerry/stickers/emo.png" },
-  "no-way": { label: "别搞", file: "/jerry/stickers/no-way.png" },
-  cry: { label: "呜呜呜", file: "/jerry/stickers/cry.png" },
-  think: { label: "思考", file: "/jerry/stickers/think.png" },
+  hi: { label: "Hi", file: siteUrl("jerry/stickers/hi.png") },
+  why: { label: "为什么", file: siteUrl("jerry/stickers/why.png") },
+  "for-you": { label: "给你", file: siteUrl("jerry/stickers/for-you.png") },
+  wow: { label: "哇哦", file: siteUrl("jerry/stickers/wow.png") },
+  bang: { label: "棒棒", file: siteUrl("jerry/stickers/bang.png") },
+  ok: { label: "OK", file: siteUrl("jerry/stickers/ok.png") },
+  takeoff: { label: "起飞", file: siteUrl("jerry/stickers/takeoff.png") },
+  "thanks-boss": { label: "谢谢老板", file: siteUrl("jerry/stickers/thanks-boss.png") },
+  happy: { label: "嗨森", file: siteUrl("jerry/stickers/happy.png") },
+  fighting: { label: "加油", file: siteUrl("jerry/stickers/fighting.png") },
+  congrats: { label: "恭喜恭喜", file: siteUrl("jerry/stickers/congrats.png") },
+  angry: { label: "生气", file: siteUrl("jerry/stickers/angry.png") },
+  emo: { label: "emo", file: siteUrl("jerry/stickers/emo.png") },
+  "no-way": { label: "别搞", file: siteUrl("jerry/stickers/no-way.png") },
+  cry: { label: "呜呜呜", file: siteUrl("jerry/stickers/cry.png") },
+  think: { label: "思考", file: siteUrl("jerry/stickers/think.png") },
 };
 
-const CASES_URL = "/#work";
+const CASES_URL = siteUrl("index.html#work");
 
 const PROJECTS = {
   hub: {
     id: "hub",
-    url: "/work/hub/",
+    url: siteUrl("work/hub/index.html"),
     title: "活动运营中台 AI 化升级",
     meta: "一群科技，2026.03–2026.10，AI 产品经理",
-    summary: "大模型生成方案 + 规则引擎算账 + 上线实时对账，积分异常发现从 1～3 天缩至 30 分钟。",
-    results: "召回率 65%→92%，误报率 30%→8%，成本误差 ±15%→0，超发损失下降 90%。",
+    summary: "模型生成方案，规则引擎测算成本。上线后实时对账，人工确认后才能熔断。异常发现从 1～3 天缩至 30 分钟内。",
+    results: "上线前漏洞检出率从 70% 提升至 95%，累计拦截 6 个高危漏洞，超发损失下降 80%。",
   },
   superlink: {
     id: "superlink",
-    url: "/#exp",
+    url: siteUrl("index.html#superlink"),
     title: "超级链接 APP（社交游戏平台 + 动态激励）",
     meta: "一群科技，2025.03–2026.03，AI 产品经理",
-    summary: "负责用户增长与商业化落地，广告收入 7 个月从 0 增至 3200 万。",
+    summary: "负责用户增长与商业化落地，广告收入 7 个月累计 3,200 万。",
     results: "注册用户 200万→700万，活动板块 800万，广告 ARPU +18%，积分成本占广告收入 35%→26%。",
   },
   huozhong: {
     id: "huozhong",
-    url: "/#exp",
+    url: siteUrl("index.html#huozhong"),
     title: "火种商业平台（AI 智能营销系统）",
     meta: "怒浪体育，2024.03–2024.12，产品经理",
     summary: "连接品牌方、主理人、代理商三端，累计服务品牌 100+，处理营销需求 2 万+。",
@@ -60,7 +62,7 @@ const PROJECTS = {
   },
   huoju: {
     id: "huoju",
-    url: "/#exp",
+    url: siteUrl("index.html#huoju"),
     title: "火聚 APP",
     meta: "怒浪体育，2022.11–2024.12，产品经理",
     summary: "运动线下活动社交平台。月活动发布 1200→1800 场，互动竞猜带动月 GMV 40万→60万，7 日留存 25%→40%。",
@@ -142,17 +144,17 @@ function mount() {
   if (!root) return false;
   const copy = (window.SITE && window.SITE.jerry) || {};
   const name = copy.name || "杰瑞";
-  const tagline = copy.tagline || "游戏客服，有问题可以问我";
+  const tagline = copy.tagline || "项目与经历问答 · 根据简历和案例资料回答";
   const placeholder = copy.placeholder || "输入你的问题";
   const sendLabel = copy.send || "发送";
   const closeLabel = copy.close || "关闭";
   root.setAttribute("aria-hidden", "true");
   root.innerHTML =
     '<div class="jerry-backdrop" data-jerry-close></div>' +
-    '<section class="jerry-panel" id="jerry-panel" role="dialog" aria-modal="false" aria-labelledby="jerry-title">' +
+    '<section class="jerry-panel" id="jerry-panel" role="dialog" aria-modal="true" aria-labelledby="jerry-title">' +
       '<header class="jerry-top">' +
         '<div class="jerry-row">' +
-          '<img class="jerry-avatar" src="/jerry/stickers/hi.png" alt="" width="44" height="44">' +
+          '<img class="jerry-avatar" src="' + STICKERS.hi.file + '" alt="" width="44" height="44">' +
           '<h2 id="jerry-title">' + esc(name) + "</h2>" +
           '<button type="button" class="jerry-close" data-jerry-close>' + esc(closeLabel) + "</button>" +
         "</div>" +
@@ -268,7 +270,7 @@ function appendMessage({
   if (role === "bot") {
     const face = document.createElement("img");
     face.className = "face";
-    face.src = "/jerry/stickers/hi.png";
+    face.src = STICKERS.hi.file;
     face.alt = "";
     main.appendChild(face);
   }
@@ -380,7 +382,7 @@ function classifyIntent(message) {
   if (/超级积分|共创/.test(t)) return "superlink";
   if (/后来收入|转做中台|转去负责|广告渠道/.test(t)) return "hub";
   if (/活动运营\s*AI\s*中台|AI\s*中台|中台|hub|workbench/i.test(t)) return "hub";
-  if (/动态激励|广告收益|ARPU|积分成本|超级链接|superlink|怎么增长|200\s*万|700\s*万|用户增长/i.test(t)) return "superlink";
+  if (/动态激励|广告收益|广告收入|800\s*万|ARPU|积分成本|超级链接|superlink|怎么增长|200\s*万|700\s*万|用户增长/i.test(t)) return "superlink";
   if (/火种|huozhong|智能营销/i.test(t)) return "huozhong";
   if (/火聚|huoju|minifun/i.test(t)) return "huoju";
   if (/看项目案例|项目案例|全部项目|全部案例|看作品|有哪些项目|做过哪些|四个项目|作品集/.test(t)) return "cases";
@@ -461,7 +463,7 @@ function projectTags(ids, withCases = false) {
 
 function superlinkAnswer() {
   return (
-    "超级链接 APP 是面向年轻用户的休闲社交游戏平台，我在一群科技做 AI 产品经理，时间是 2025.03–2026.03。我用「新人集结令」冲榜拉新，用签到和抽奖做留存，并通过激励视频解锁每日免费次数。平台注册用户从 200 万增至 700 万。广告收入 7 个月从 0 增至 3200 万，活动板块贡献 800 万。积分按单次广告的实际收益换算，每日广告次数参考用户近 7 天表现调整。新策略先用 5% 流量做 A/B 实验，经人工确认后推广。广告 ARPU 提升 18%，积分成本占广告收入的比例从 35% 降至 26%，策略迭代从 2 周缩至 2 天。\n\n" +
+    "超级链接 APP 是面向年轻用户的休闲社交游戏平台，我在一群科技做 AI 产品经理，时间是 2025.03–2026.03。我用「新人集结令」冲榜拉新，用签到和抽奖做留存，并通过激励视频解锁每日免费次数。平台注册用户从 200 万增至 700 万。广告收入 7 个月累计 3,200 万，活动板块贡献 800 万。积分按单次广告的实际收益换算，每日广告次数参考用户近 7 天表现调整。新策略先用 5% 流量做 A/B 实验，经人工确认后推广。广告 ARPU 提升 18%，积分成本占广告收入的比例从 35% 降至 26%，策略迭代从 2 周缩至 2 天。\n\n" +
     projectTags(["superlink"])
   );
 }
@@ -518,13 +520,17 @@ function demoAdapter(message) {
       text: superlinkAnswer(),
     },
     {
+      test: /评测|检出率|漏洞|熔断|超发|风险规则|异常发现|玩法仿真|复盘/,
+      text: "我把历史活动和事故整理成 200 条评测用例。上线前漏洞检出率从 70% 提高到 95%，累计拦截 6 个高危漏洞。上线后用仿真结果核对实际发放，按 8 条风险规则分三级预警，熔断前要人工确认。超发损失下降 80%，复盘缩短到 2 小时内。\n\n" + projectTags(["hub"]),
+    },
+    {
       test: /活动运营\s*AI\s*中台|AI\s*中台|中台|hub|workbench/i,
       text:
-        "我在一群科技担任 AI 产品经理，负责已有活动运营中台的 AI 化升级。我们保留配置与发奖流程，用插件接入 AI，先在 1 款游戏试点，再推广到 4 款。异常发现从 1～3 天缩至 30 分钟内，超发损失下降 90%。方案从需求到可评审由 3～5 天缩至 0.5～1 天。\n\n" +
+        "我在一群科技担任 AI 产品经理，负责已有活动运营中台的 AI 化升级。我把策划、仿真、监控和复盘交给不同的 Agent，规则引擎负责计算，熔断前由人工确认。异常发现从 1～3 天缩至 30 分钟内，超发损失下降 80%。方案出稿由 3～5 天缩至 0.5～1 天。\n\n" +
         projectTags(["hub"]),
     },
     {
-      test: /动态激励|广告收益|ARPU|积分成本|超级链接|superlink|怎么增长/i,
+      test: /动态激励|广告收益|广告收入|800\s*万|ARPU|积分成本|超级链接|superlink|怎么增长/i,
       text: superlinkAnswer(),
     },
     {
@@ -545,7 +551,7 @@ function demoAdapter(message) {
     },
     {
       test: /你擅长|擅长什么|你会什么|能力范围/,
-      text: "我擅长活动数值设计、积分风控、增长变现和 AI 中台。具体包括 Prompt、规则引擎算账、RAG，以及用召回率、误报率和 GSB 做评测。",
+      text: "我擅长活动数值设计、积分风控、增长变现和 AI 中台。我会按任务划分 Agent、规则引擎和人工审核的职责，用历史事故设计验收用例。",
     },
     {
       test: /为什么想做|想做 AI 产品|想做AI产品|为什么.*产品经理/,
@@ -665,7 +671,7 @@ async function handleSend(raw) {
 }
 
 function setInert(on) {
-  ["top", "main", "contact"].forEach((id) => {
+  ["intro", "nav", "main", "contact"].forEach((id) => {
     const node = document.getElementById(id);
     if (!node) return;
     if (on) node.setAttribute("inert", "");
@@ -729,7 +735,7 @@ function boot() {
 
   const opening = applyStickerPolicy(
     parseModelOutput({
-      text: "你好，我是杰瑞。可以点下面的问题，也可以自己问。问到具体项目时，我会给你对应的项目案例链接。",
+      text: "你好，我是杰瑞。想了解我的工作经历，还是看看项目？你可以直接问我，也可以选一个问题。",
       sticker: "hi",
     })
   );

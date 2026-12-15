@@ -7,25 +7,41 @@
   <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
   <meta name="description" content="未来之旅互动演示：掷骰跳格、阶段奖励与运营故障演练。" />
   <link rel="stylesheet" href="../../shared/monitor/chart.css" />
-  <link rel="stylesheet" href="css/journey.css" />
+  <link rel="stylesheet" href="css/journey.css?v=1215h5" />
+  <link rel="stylesheet" href="../stage.css?v=1215h5">
+  <link rel="stylesheet" href="css/scene.css?v=1215h5">
 </head>
-<body>
+<body class="journey">
   <div class="site-chrome" role="banner">
-    <a class="chrome-back" href="../../index.html#work">← 返回项目案例</a>
-    <div class="chrome-title">未来之旅</div>
-    <div class="chrome-tag">演示数据</div>
+    <a class="chrome-back" href="../../index.html#games" target="_top"><span aria-hidden="true">‹</span> 项目案例</a>
+    <span class="chrome-tag">演示数据</span>
+    <button type="button" id="soundSwitch" aria-pressed="false" aria-label="音效" title="音效">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg>
+    </button>
     <button type="button" class="chrome-reset" id="btnReset" title="重置演示数据">重置</button>
+    <button type="button" id="btnOps" aria-label="运营视角">运营视角</button>
   </div>
 
   <main class="page">
+    <aside class="game-brief">
+      <span class="game-label">01  /  AURORA VOYAGE</span>
+      <h2>未来之旅</h2>
+      <p>掷骰前进，点亮冰面上的收集格。每次掷骰只记一次探险，开宝箱和额外移动都不计入。</p>
+      <div class="game-topic">
+        <h3>开一次宝箱，应该算几次探险？</h3>
+        <p>切到运营视角，打开故障演练。看一次计数错误如何造成奖励超发，再亲自确认暂停发放。</p>
+        <button type="button" id="quickOps">体验故障演练 <span aria-hidden="true">↗</span></button>
+      </div>
+      <a class="other-game" href="../wish/index.html">切换游戏　神像祈愿 →</a>
+    </aside>
     <div class="phone" id="phoneStage">
       <div class="stars" id="stars" aria-hidden="true"></div>
       <div class="snow" id="snow" aria-hidden="true"></div>
 
       <header class="top-bar">
-        <button type="button" class="icon-btn" id="btnGameBack" aria-label="返回">
+        <a href="../../index.html#games" target="_top" class="icon-btn" id="btnGameBack" aria-label="返回游戏案例">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M15 5L8 12l7 7"/></svg>
-        </button>
+        </a>
         <div class="coin-bal" id="coinBalWrap">
           <span class="q-coin" aria-hidden="true"></span>
           <span class="num" id="coinBal">1280</span>
@@ -41,7 +57,7 @@
           <h1>未来之旅</h1>
           <button type="button" class="help-btn" id="btnRules" aria-label="规则">?</button>
         </div>
-        <div class="countdown"><span class="clock"></span><span class="nowrap" data-countdown="week">7天 00:00:00</span></div>
+        <div class="countdown"><span class="clock"></span><span data-countdown="week">6天 15:47:06</span></div>
         <div class="step-bal">
           <span class="step-ico" aria-hidden="true"></span>
           <span class="num" id="stepBal">∞</span>
@@ -69,18 +85,20 @@
         </div>
       </div>
 
+      <div id="travelLog" role="status">掷骰前进，探险 10 次领取首个宝箱</div>
       <div class="item-bar" id="itemBar" role="list"></div>
 
       <div class="action-bar">
         <button type="button" class="draw-btn single" id="btnDraw1">
-          <span class="btn-main">普通抽取</span>
+          <span class="btn-main">掷骰一次</span>
           <span class="btn-cost"><span class="step-ico sm"></span>×1</span>
         </button>
 
         <button type="button" class="draw-btn multi" id="btnDrawMulti">
-          <span class="btn-main">连抽10次</span>
+          <span class="btn-main">连掷十次</span>
         </button>
 
+        <button class="rush hidden" type="button" id="rush">跳过动画</button>
         <button type="button" class="mult-btn" id="btnRewardMult" aria-pressed="false" title="奖励倍率">×6</button>
       </div>
 
@@ -90,6 +108,9 @@
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M15 5L8 12l7 7"/></svg>
           </button>
           <h2>阶段奖励</h2>
+        </div>
+        <div class="stage-meter" aria-hidden="true">
+          <div><span>累计探险</span><b id="stageCount">0</b><small>次</small></div>
         </div>
         <p class="stage-lead" id="stageLead">已探险 0 次</p>
         <div class="stage-pause hidden" id="stagePause">奖励发放暂停</div>
@@ -105,8 +126,6 @@
     </div>
   </main>
 
-  <button type="button" class="ops-fab" id="btnOps" aria-label="运营视角">运营</button>
-
   <div class="toast hidden" id="toast" role="status"></div>
   <div class="modal-root" id="modalRoot"></div>
 
@@ -118,23 +137,26 @@
     <div class="ops-body">
       <label class="fault-switch">
         <input type="checkbox" id="faultSwitch" />
-        <span>故障演练：模拟研发把「开宝箱」计入探险次数</span>
+        <span>模拟故障 · 把开宝箱也计入探险次数</span>
       </label>
 
       <div class="ops-panel">
         <div class="ops-panel-title">实时对账 · 10,000 虚拟玩家</div>
         <div id="journey-chart"></div>
+        <div class="time-scale" aria-hidden="true"><span id="simStart"></span><span>模拟时间</span><span id="simEnd"></span></div>
         <div class="recon-card" id="reconCard">
           <div><span>发放总量</span><b id="reconActual">0</b></div>
           <div><span>预算预期</span><b id="reconExpected">0</b></div>
           <div><span>差额</span><b id="reconDiff">0</b></div>
         </div>
-        <div class="alert-status" id="alertStatus">状态：正常监控中</div>
+        <div class="alert-status" id="alertStatus" role="status">状态：正常监控中</div>
       </div>
 
+      <button type="button" class="repair-btn hidden" id="btnConfirmPause">确认异常，暂停发放</button>
+      <button type="button" class="repair-btn" id="btnRepair" disabled>修复并恢复发放</button>
       <div class="preset-alert hidden" id="presetAlert">
         <div class="preset-badge">预置模型输出</div>
-        <p>⚠️ 未来之旅 · 本时间片阶段奖励领取量为预期的 <span id="alertRatio">2.4</span> 倍。疑似原因：「开宝箱」被计入探险次数，与配置口径「不计入开宝箱」不符。已暂停阶段奖励发放，建议核对计数逻辑后恢复。</p>
+        <p>本轮阶段奖励领取量为预期的 <span id="alertRatio">2.4</span> 倍。系统可能把开宝箱也算作一次探险。请核对计数规则，确认是否暂停发放。</p>
       </div>
 
       <div class="compare-bar" id="compareBar">
@@ -142,13 +164,13 @@
         <div class="muted">升级前：同类异常需 1～3 天发现</div>
       </div>
 
-      <button type="button" class="repair-btn" id="btnRepair" disabled>修复并恢复发放</button>
     </div>
   </aside>
   <div class="ops-mask hidden" id="opsMask"></div>
 
   <script src="../../shared/monitor/chart.js"></script>
-  <script src="../week-countdown.js" defer></script>
-  <script src="js/journey.js" defer></script>
+  <script src="../week-countdown.js?v=1215h5"></script>
+  <script src="../stage.js?v=1215h5"></script>
+  <script src="js/journey.js?v=1215h5" defer></script>
 </body>
 </html>
